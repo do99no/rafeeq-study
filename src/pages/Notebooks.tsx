@@ -28,7 +28,7 @@ export default function Notebooks() {
   return (
     <div className="page">
       <header className="page-head">
-        <h1>الدفاتر</h1>
+        <h1>المواد</h1>
         {notebooks.length > 0 && newButton}
       </header>
       {notebooks.length === 0 ? (
@@ -40,7 +40,7 @@ export default function Notebooks() {
           <div className="filters">
             <label className="search">
               <Search aria-hidden="true" />
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في دفاترك" aria-label="ابحث في دفاترك" />
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث في موادك" aria-label="ابحث في موادك" />
             </label>
             <div className="chips">
               <button className="chip" aria-pressed={favOnly} onClick={() => setFavOnly(!favOnly)}>

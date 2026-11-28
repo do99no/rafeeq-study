@@ -1,10 +1,10 @@
-import { ArrowLeft, Layers, PlayCircle, Target } from 'lucide-react'
+import { ArrowLeft, GraduationCap, Layers, PlayCircle, Target } from 'lucide-react'
 import { needsPlacement, usePlacement } from '../services/study/placement'
 import { useSubjectProgress } from '../services/study/progressData'
 import { nudges } from '../lib/progress'
 import { usePlan } from '../services/server/session'
 import { isDue, normalCards } from '../components/outputs/CardsView'
-import { ago, lessonsCount, num } from '../lib/format'
+import { ago, lessonsCount, locale, num } from '../lib/format'
 import { setupCurriculum, useCurriculum } from '../services/books/curriculum'
 import { packOf, usePacks } from '../services/study/lessonPack'
 import { startStudy } from '../lib/study'
@@ -38,12 +38,13 @@ export function Home() {
   const notes = nudges(progress, { dueCards: due, ready: ready.size ? ready : undefined, num, examAt: examDate ? Date.parse(examDate + 'T00:00:00') : undefined }).filter((n) => n.kind !== 'review').slice(0, 2)
 
   return (
-    <div className="page">
+    <div className="page home">
       <header className="page-head">
-        <div>
+        <div className="home-greet">
           <h1>
             {hour < 12 ? 'صباح الخير' : 'مساء الخير'}، {name}
           </h1>
+          <p>{new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
       </header>
 
@@ -76,7 +77,20 @@ export function Home() {
           ))}
         </ul>
       )}
-      <IntensivePlan />
+      <div className="home-main">
+        <IntensivePlan />
+      </div>
+      <aside className="home-side">
+      {due > 0 && (
+        <Link to="/review" className="due-card">
+          <span className="due-icon" aria-hidden="true"><GraduationCap /></span>
+          <span className="grow">
+            <strong>مراجعة اليوم</strong>
+            <small>{num(due)} بطاقة مستحقة · خمس دقائق تكفي</small>
+          </span>
+          <ArrowLeft aria-hidden="true" />
+        </Link>
+      )}
       <section aria-labelledby="subj-h">
         <div className="section-head">
           <h2 id="subj-h">موادي</h2>
@@ -119,6 +133,7 @@ export function Home() {
           </div>
         )}
       </section>
+      </aside>
 
       <PlanCard />
       {(last.length > 1 || weak.length > 0 || due > 0) && (

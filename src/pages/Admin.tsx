@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowRight, BookOpen, BookOpenCheck, CalendarDays, ChartNoAxesColumn, ClipboardList, History, KeyRound, LoaderCircle, LogOut, RefreshCw, ShieldCheck, TriangleAlert, UserRound, Zap } from 'lucide-react'
+import { ArrowRight, BookOpen, BookOpenCheck, CalendarDays, ChartNoAxesColumn, ClipboardList, History, KeyRound, LoaderCircle, LogOut, RefreshCw, ShieldCheck, TriangleAlert, UserRound, Users, Zap } from 'lucide-react'
 import { DailyBars, dur, SplitBars, Trend } from '../components/admin/Charts'
 import { num } from '../lib/format'
 import { go, Link } from '../router'
@@ -810,6 +810,15 @@ function OwnAccount() {
   )
 }
 
+const ADMIN_NAV = [
+  { to: '/admin', label: 'الطالبان', icon: Users },
+  { to: '/admin/progress', label: 'التقدم', icon: ChartNoAxesColumn },
+  { to: '/admin/content', label: 'المحتوى', icon: BookOpenCheck },
+  { to: '/admin/placement', label: 'تحديد المستوى', icon: ClipboardList },
+  { to: '/admin/ai', label: 'الذكاء الاصطناعي', icon: Zap },
+  { to: '/admin/me', label: 'حسابي', icon: KeyRound },
+]
+
 /** تطبيق المسؤول: لا يصل إليه الطالب (الخادم يرفض طلباته أيضاً) */
 export default function AdminApp({ path }: { path: string }) {
   const sid = path.match(/^\/admin\/s\/([a-z]+)$/)?.[1]
@@ -828,22 +837,13 @@ export default function AdminApp({ path }: { path: string }) {
             <small>لوحة المسؤول</small>
           </span>
         </Link>
-        <span className="grow" />
-        <Link to="/admin/content" className="btn btn-sm">
-          <BookOpenCheck aria-hidden="true" /> جاهزية المحتوى
-        </Link>
-        <Link to="/admin/progress" className="btn btn-sm">
-          <ChartNoAxesColumn aria-hidden="true" /> تقدم الطالبين
-        </Link>
-        <Link to="/admin/placement" className="btn btn-sm">
-          <ClipboardList aria-hidden="true" /> تحديد المستوى
-        </Link>
-        <Link to="/admin/ai" className="btn btn-sm">
-          <Zap aria-hidden="true" /> الذكاء الاصطناعي
-        </Link>
-        <Link to="/admin/me" className="btn btn-sm">
-          <KeyRound aria-hidden="true" /> حسابي
-        </Link>
+        <nav className="admin-nav" aria-label="أقسام لوحة المسؤول">
+          {ADMIN_NAV.map(({ to, label, icon: Icon }) => (
+            <Link key={to} to={to} className="admin-nav-link" aria-current={(to === '/admin' ? path === '/admin' || !!sid : path.startsWith(to)) ? 'page' : undefined}>
+              <Icon aria-hidden="true" /> {label}
+            </Link>
+          ))}
+        </nav>
       </header>
       <main className="main">{sid ? <StudentPage key={sid} id={sid} /> : path === '/admin/me' ? <OwnAccount /> : path === '/admin/ai' ? <AdminAI /> : path === '/admin/content' ? <AdminContent /> : path === '/admin/placement' ? <AdminPlacement /> : path === '/admin/progress' ? <AdminProgress /> : <Overview />}</main>
     </div>

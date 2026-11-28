@@ -101,32 +101,33 @@ export default function Library() {
                     </span>
                     <div className="grow">
                       <h3 className="book-title">{b.title}</h3>
-                      <p className="muted">{details(b, d)}</p>
-                      {used.length > 0 && <p className="muted">في: {used.join('، ')}</p>}
+                      <p className="muted">{[d?.pageCount && `${num(d.pageCount)} صفحة`, used.length ? used.join('، ') : ''].filter(Boolean).join(' · ')}</p>
                       {d?.reason && <p className="muted book-reason">{d.reason}</p>}
-                      {!run && !!d?.badPages.length && d.pageCount > 0 && (
-                        <details>
-                          <summary>الصفحات غير المفهرسة</summary>
+                      {!run && d && (
+                        <details className="book-tech">
+                          <summary>تفاصيل تقنية</summary>
+                          <p>{details(b, d)}</p>
+                          {!!d?.weakPages?.length && <p>{num(d.weakPages.length)} صفحة سقطت منها رسوم أو معادلات أو رموز، فيقرأ رفيق صورتها الأصلية.</p>}
+                          {!!d?.badPages.length && d.pageCount > 0 && <p>صفحات غير مفهرسة:</p>}
                           <span className="chips">
-                            {d.badPages.map((n) => (
+                            {(d?.badPages ?? []).map((n) => (
                               <button key={n} className="chip" onClick={() => openPage({ bookId: b.id, page: n })}>
                                 {num(n)}
                               </button>
                             ))}
                           </span>
+                          {!!d?.badPages.length && d.pageCount > 0 && (d.status === 'review' || d.status === 'done') && (
+                            <button className="btn btn-sm" onClick={() => void processBook(b.id, profileId, { ocr: true })}>
+                              <ScanText aria-hidden="true" /> أعد معالجة الصفحات غير المفهرسة
+                            </button>
+                          )}
                         </details>
                       )}
-                      {!run && !!d?.weakPages?.length && <p className="muted">{num(d.weakPages.length)} صفحة سقطت منها رسوم أو معادلات أو رموز.</p>}
                       {run && <progress max={1} value={d?.progress ?? 0} aria-label="تقدم المعالجة" />}
                       <div className="btn-row book-actions">
                         {run && (
                           <button className="btn btn-sm" onClick={() => stopProcessing(b.id)}>
                             <Square aria-hidden="true" /> إيقاف
-                          </button>
-                        )}
-                        {!run && (d?.status === 'review' || d?.status === 'done') && d.badPages.length > 0 && (
-                          <button className="btn btn-sm" onClick={() => void processBook(b.id, profileId, { ocr: true })}>
-                            <ScanText aria-hidden="true" /> أعد معالجة الصفحات غير المفهرسة
                           </button>
                         )}
                         {!run && (!d || d.status === 'failed' || d.status === 'none') && (

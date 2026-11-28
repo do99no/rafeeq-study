@@ -15,6 +15,7 @@ import { Login, Setup } from './pages/Login'
 import { ImportLocal } from './components/ImportLocal'
 import { UpdateBanner } from './components/UpdateBanner'
 import { ReadAloudBar } from './components/ReadAloudBar'
+import { SelectionSpeak } from './components/SelectionSpeak'
 import { needsPlacement, refreshPlacement } from './services/study/placement'
 import { go } from './router'
 
@@ -186,6 +187,7 @@ export function App() {
     <>
       <StudentApp />
       <ReadAloudBar />
+      <SelectionSpeak />
       <UpdateBanner />
       {needImport && <ImportLocal onClose={() => setNeedImport(false)} />}
     </>

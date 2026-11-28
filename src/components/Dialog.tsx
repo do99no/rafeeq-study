@@ -42,8 +42,8 @@ export function Dialog({ title, onClose, children, variant = 'modal', back, data
       <div className="dialog-box">
         <header className="dialog-head">
           {back && (
-            <button className="btn btn-sm dialog-back" onClick={onClose}>
-              <ArrowRight aria-hidden="true" /> {back}
+            <button className="btn btn-sm dialog-back" onClick={onClose} aria-label={back} title={back}>
+              <ArrowRight aria-hidden="true" /> <span className="dialog-back-text">{back}</span>
             </button>
           )}
           <h2 id={id}>{title}</h2>

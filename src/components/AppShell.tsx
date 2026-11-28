@@ -127,6 +127,24 @@ function NavContent({ path }: { path: string }) {
   )
 }
 
+/** شريط التنقل السفلي في الهاتف: الأقسام الخمسة الأكثر استعمالاً، والبقية في القائمة */
+const TABS = NAV.filter((n) => ['/', '/notebooks', '/review', '/exams', '/progress'].includes(n.to))
+function TabBar({ path }: { path: string }) {
+  return (
+    <nav className="tabbar" aria-label="التنقل السريع">
+      {TABS.map(({ to, label, icon: Icon }) => {
+        const active = to === '/' ? path === '/' : path.startsWith(to)
+        return (
+          <Link key={to} to={to} className="tab" aria-current={active ? 'page' : undefined}>
+            <span className="tab-icon"><Icon aria-hidden="true" /></span>
+            <span className="tab-label">{label}</span>
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
 export function AppShell({ path, compact, children }: { path: string; compact: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [path])
@@ -154,6 +172,7 @@ export function AppShell({ path, compact, children }: { path: string; compact: b
         <OfflineBar />
         {children}
       </main>
+      {!compact && <TabBar path={path} />}
     </div>
   )
 }
