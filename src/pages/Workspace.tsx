@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
-import { BookMarked, GraduationCap, History, MessageSquarePlus, NotebookPen, Pencil, Trash2, WandSparkles } from 'lucide-react'
+import { BookMarked, GraduationCap, History, MessageSquarePlus, NotebookPen, PanelRightClose, PanelRightOpen, Pencil, Trash2, WandSparkles } from 'lucide-react'
 import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { NotebookForm } from '../components/NotebookForm'
@@ -48,6 +48,9 @@ export default function Workspace({ id }: { id: string }) {
   const [modes, setModes] = useState<{ p: LessonPack; t?: ModeView } | null>(null)
   /** أدوات الدرس على الشاشة العريضة: درج يُفتح عند الحاجة ويُغلق عند اختيار أداة (أداة واحدة في كل مرة) */
   const [toolsOpen, setToolsOpen] = useState(false)
+  /** إخفاء عمود المصادر مؤقتاً لتوسيع مساحة الدراسة (يُتذكر) */
+  const [sideOff, setSideOff] = useState(() => { try { return localStorage.getItem('rafeeq-ws-side') === 'off' } catch { return false } })
+  const toggleSide = () => setSideOff((v) => { try { localStorage.setItem('rafeeq-ws-side', v ? 'on' : 'off') } catch { /* بلا تخزين */ } return !v })
 
   const exists = !!notebook
   useEffect(() => {
@@ -120,7 +123,7 @@ export default function Workspace({ id }: { id: string }) {
   )
 
   return (
-    <div className="ws" data-hue={notebook.hue}>
+    <div className="ws" data-hue={notebook.hue} data-side={isWide && sideOff ? 'off' : undefined}>
       <header className="ws-head">
         <div className="ws-title">
           <span className="spine" aria-hidden="true" />
@@ -130,6 +133,11 @@ export default function Workspace({ id }: { id: string }) {
           </div>
         </div>
         <div className="ws-head-actions">
+          {isWide && (
+            <button className="icon-btn" onClick={toggleSide} aria-pressed={sideOff} aria-label={sideOff ? 'إظهار المصادر والدروس' : 'إخفاء المصادر لتوسيع المساحة'} title={sideOff ? 'إظهار المصادر والدروس' : 'إخفاء المصادر لتوسيع المساحة'}>
+              {sideOff ? <PanelRightOpen /> : <PanelRightClose />}
+            </button>
+          )}
           {isWide && (
             <button className="btn btn-sm" aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}>
               <WandSparkles aria-hidden="true" /> أدوات الدرس
@@ -160,7 +168,7 @@ export default function Workspace({ id }: { id: string }) {
           </button>
         </div>
       )}
-      {(isWide || tab === 'lessons') && (
+      {((isWide && !sideOff) || (!isWide && tab === 'lessons')) && (
         <aside className="ws-side" aria-labelledby="src-h">
           <h2 id="src-h">المصادر والدروس <span className="count">{num(books.length)}</span></h2>
           {sources}

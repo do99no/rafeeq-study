@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { ArrowRight, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight, Maximize2, Minimize2, X } from 'lucide-react'
+
+const WIDE_KEY = 'rafeeq-dialog-expanded'
 
 interface Props {
   title: string
@@ -20,6 +22,9 @@ export function Dialog({ title, onClose, children, variant = 'modal', back, data
   const ref = useRef<HTMLDialogElement>(null)
   const pressedBackdrop = useRef(false)
   const id = useId()
+  // النوافذ الواسعة (الأدوات): توسيع إلى الشاشة كلها، ويُتذكر الاختيار
+  const [expanded, setExpanded] = useState(() => { try { return variant === 'wide' && localStorage.getItem(WIDE_KEY) === '1' } catch { return false } })
+  const toggleExpand = () => setExpanded((v) => { try { localStorage.setItem(WIDE_KEY, v ? '0' : '1') } catch { /* بلا تخزين */ } return !v })
   useEffect(() => {
     const el = ref.current!
     if (!el.open) el.showModal()
@@ -29,6 +34,7 @@ export function Dialog({ title, onClose, children, variant = 'modal', back, data
     <dialog
       ref={ref}
       className={`dialog dialog-${variant}`}
+      data-expanded={expanded || undefined}
       {...Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v]))}
       aria-labelledby={id}
       onCancel={(e) => {
@@ -48,6 +54,11 @@ export function Dialog({ title, onClose, children, variant = 'modal', back, data
           )}
           <h2 id={id}>{title}</h2>
           {tools}
+          {variant === 'wide' && (
+            <button className="icon-btn dialog-expand" onClick={toggleExpand} aria-pressed={expanded} aria-label={expanded ? 'العرض العادي' : 'توسيع إلى الشاشة كلها'} title={expanded ? 'العرض العادي' : 'توسيع إلى الشاشة كلها'}>
+              {expanded ? <Minimize2 /> : <Maximize2 />}
+            </button>
+          )}
           <button className="icon-btn" onClick={onClose} aria-label="إغلاق">
             <X />
           </button>

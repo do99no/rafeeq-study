@@ -14,6 +14,7 @@ import './styles/placement.css'
 import './styles/design.css'
 import './styles/theme.css'
 import './styles/visuals.css'
+import './styles/display.css'
 import { App } from './App'
 
 createRoot(document.getElementById('root')!).render(

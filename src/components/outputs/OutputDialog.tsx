@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { canSpeak, speak, stopSpeaking } from '../../lib/speech'
 import { cachedSpoken, spokenScript } from '../../services/study/spoken'
 import { logEvent, setTask } from '../../services/server/tracker'
-import { Maximize2, Minimize2, Pencil, Printer, Type, Volume2, VolumeX } from 'lucide-react'
+import { Glasses, Pencil, Printer, Type, Volume2, VolumeX } from 'lucide-react'
 import { printOutput } from '../../lib/print'
 import { actions, getState } from '../../store/store'
 import { toast } from '../../store/toast'
@@ -69,7 +69,7 @@ export default function OutputDialog({ output, onClose, prepared }: { output: St
       tools={readable ? (
         <span className="read-tools">
           <button className="icon-btn" onClick={() => { const n = (scale + 1) % 3; setScale(n); try { localStorage.setItem('rafeeq-read-scale', String(n)) } catch { /* بلا تخزين */ } }} aria-label="حجم النص" title="حجم النص"><Type /></button>
-          <button className="icon-btn" aria-pressed={focusMode} onClick={() => setFocusMode(!focusMode)} aria-label="وضع التركيز" title="وضع التركيز">{focusMode ? <Minimize2 /> : <Maximize2 />}</button>
+          <button className="icon-btn" aria-pressed={focusMode} onClick={() => setFocusMode(!focusMode)} aria-label="وضع التركيز" title="وضع التركيز"><Glasses /></button>
         </span>
       ) : undefined}
     >

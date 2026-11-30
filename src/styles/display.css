@@ -1,0 +1,89 @@
+/*
+ * مساحات العرض: كل أداة تأخذ المساحة التي تحتاجها.
+ * - عارض الكتاب شبه ملء الشاشة، والصفحة في المنتصف على خلفية قراءة هادئة، واللوحة الجانبية تُخفى.
+ * - نوافذ الأدوات أوسع وارتفاعها ثابت (لا تقفز)، وتتوسع إلى الشاشة كلها بزر، والنص بعرض قراءة مريح.
+ * - المصادر في مساحة الدراسة تُخفى مؤقتاً لتوسيع المحادثة.
+ */
+:root { --reading-bg: #e9e3d8; }
+:root[data-theme='dark'] { --reading-bg: #0f0d14; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --reading-bg: #0f0d14; } }
+
+/* ===== عارض الكتاب ===== */
+.dialog-reader { width: calc(100vw - 1rem); max-width: none; height: calc(100dvh - 1rem); max-height: none; }
+.dialog-reader .dialog-head { padding-block: 0.45rem; }
+.dialog-reader .dialog-body { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.reader { flex: 1; height: auto; min-height: 0; display: flex; flex-direction: column; gap: 0; position: relative; }
+.reader:fullscreen { background: var(--surface); }
+.reader-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; padding: 0.45rem 0.75rem; border-bottom: 1px solid var(--line); background: var(--surface); }
+.rb-group { display: flex; align-items: center; gap: 0.1rem; padding: 0.15rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.rb-group .icon-btn { width: 38px; height: 38px; }
+.rb-group .icon-btn[aria-pressed='true'] { background: var(--brand-soft); color: var(--brand-ink); }
+.rb-pct { min-width: 3.6rem; height: 38px; border: 0; border-radius: 9px; background: none; color: var(--ink-2); font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rb-pct:hover { background: var(--sunken); }
+.reader-page { gap: 0.35rem; padding-inline: 0.25rem; }
+.reader-page input { width: 3.4rem; min-height: 36px; font-weight: 600; }
+.rb-panel { position: relative; }
+.rb-dot { position: absolute; top: 4px; inset-inline-end: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold, #c99a2e); }
+.reader-alert { display: block; width: 100%; padding: 0.45rem 0.9rem; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--gold, #c99a2e) 40%, transparent); background: color-mix(in srgb, var(--gold, #c99a2e) 14%, var(--surface)); color: var(--ink); font-size: 0.85rem; text-align: start; }
+.reader-main { flex: 1; min-height: 0; display: flex; position: relative; }
+.reader-stage { flex: 1; min-width: 0; display: flex; overflow: auto; padding: 12px; background: var(--reading-bg); touch-action: pan-x pan-y; overscroll-behavior: contain; outline: none; }
+.reader-stage[data-zoomed] { cursor: grab; }
+.reader-stage[data-drag] { cursor: grabbing; user-select: none; }
+.reader-sheet { position: relative; flex: none; margin: auto; background: #fff; border-radius: 3px; box-shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 20px 44px -20px rgb(31 26 46 / 40%); transform-origin: center center; }
+.reader-sheet canvas { display: block; border-radius: 3px; }
+.reader-sheet canvas:not([data-page]) { visibility: hidden; }
+.reader-busy { position: absolute; top: 10px; inset-inline-start: 10px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--brand); box-shadow: var(--shadow); }
+.reader-busy svg { width: 18px; height: 18px; }
+.reader-loading { margin: auto; display: flex; align-items: center; gap: 0.5rem; color: var(--ink-2); }
+.reader-side { flex: none; width: 23rem; overflow-y: auto; padding: 0.9rem; display: grid; align-content: start; gap: 0.75rem; border-inline-start: 1px solid var(--line); background: var(--surface); }
+.reader-side .cite-quote { max-height: none; }
+.reader-side-close { justify-self: start; }
+.reader-hits { max-height: none; }
+.reader-error { margin: auto; display: grid; justify-items: center; gap: 0.75rem; padding: 2rem 1rem; text-align: center; color: var(--ink-2); }
+
+@media (max-width: 700px) {
+  .dialog-reader { width: 100vw; height: 100dvh; border-radius: 0; margin: 0; }
+  .reader-bar { padding: 0.35rem 0.5rem; gap: 0.3rem; }
+  .rb-label, .rb-panel span:not(.rb-dot), .rb-full { display: none; }
+  .reader-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .reader-bar .grow { display: none; }
+  .rb-group { gap: 0; padding: 0.1rem; border-radius: 10px; }
+  .rb-group .icon-btn { width: 34px; height: 34px; }
+  .rb-group .icon-btn[aria-label="ملاءمة العرض"] { display: none; }
+  .rb-pct { min-width: 2.7rem; height: 34px; font-size: 0.8rem; }
+  .reader-page { gap: 0.2rem; padding-inline: 0.1rem; font-size: 0.8rem; }
+  .reader-page input { width: 2.7rem; min-height: 32px; }
+  .rb-panel { flex: none; padding-inline: 0.5rem; }
+  .reader-stage { padding: 6px; }
+  /* اللوحة على الهاتف ورقة سفلية فوق الصفحة */
+  .reader-side { position: absolute; inset-inline: 0; bottom: 0; width: auto; max-height: 62%; border-inline-start: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; box-shadow: 0 -16px 40px -16px rgb(0 0 0 / 35%); z-index: 2; }
+}
+
+/* ===== نوافذ الأدوات ===== */
+@media (min-width: 701px) {
+  .dialog-wide { width: min(74rem, calc(100vw - 2rem)); height: calc(100dvh - 2rem); }
+  .dialog-wide .dialog-box { height: 100%; }
+}
+.dialog-wide[data-expanded] { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; margin: 0; }
+.dialog-wide[data-expanded] .mapc { height: calc(100dvh - 15rem); }
+/* النص بعرض قراءة مريح داخل النافذة الواسعة */
+.dialog-wide .dialog-body > .rich,
+.dialog-wide .dialog-body > .ready-tag,
+.dialog-wide .dialog-body > .btn-row,
+.dialog-wide .dialog-body > div > .rich,
+.dialog-wide .modes-body > .rich,
+.dialog-wide .modes-body > .vz,
+.dialog-wide .modes-body > .vz-examples,
+.dialog-wide .quiz,
+.dialog-wide .cards,
+.dialog-wide .match,
+.dialog-wide .quiz-done { max-width: 52rem; margin-inline: auto; }
+.dialog-wide .modes-body > .vz:has(.vz-compare) { max-width: none; }
+.dialog-wide .rich { font-size: 1.02rem; line-height: 1.95; }
+.dialog-expand { flex: none; }
+@media (max-width: 700px) { .dialog-expand { display: none; } }
+
+/* ===== مساحة الدراسة: إخفاء المصادر ===== */
+@media (min-width: 1180px) {
+  .ws[data-side='off'] { grid-template-columns: minmax(0, 1fr); }
+}
