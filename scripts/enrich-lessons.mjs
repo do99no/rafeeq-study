@@ -201,6 +201,13 @@ for (const b of books) {
 const words = (p) => p.steps.map((s) => s.text).join(' ').split(/\s+/).length
 ordered.sort((a, b) => words(a.p) - words(b.p))
 say(`${KIND}: ${ordered.length} lessons without modes`)
+// SHARD=i/n: مسارات متوازية لا تتداخل (ترتيب ثابت حسب معرّف القسم)، وREVERSE=1 يبدأ من آخر القائمة
+if (process.env.SHARD) {
+  const [i, n] = process.env.SHARD.split('/').map(Number)
+  const h = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
+  ordered.splice(0, ordered.length, ...ordered.filter((x) => h(x.book + '/' + x.p.sectionId) % n === i))
+}
+if (process.env.REVERSE) ordered.reverse()
 // ONLY: دروس محددة بعناوينها (مفصولة بـ |). DRY=<مجلد>: يُحفظ الناتج هناك للمراجعة ولا يُنشر
 const ONLY = process.env.ONLY ? process.env.ONLY.split('|') : null
 const DRY = process.env.DRY
