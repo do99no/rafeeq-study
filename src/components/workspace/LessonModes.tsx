@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookmarkCheck, BookmarkPlus, Sparkles } from 'lucide-react'
-import { hasTool, toolData, type LessonPack, type PackTool } from '../../services/study/lessonPack'
+import { toolData, type LessonPack } from '../../services/study/lessonPack'
 import { logEvent, setTask } from '../../services/server/tracker'
 import { actions, getState, useData } from '../../store/store'
 import { toast } from '../../store/toast'
@@ -12,38 +12,8 @@ import { MapCanvas } from '../outputs/MapCanvas'
 import { packLabel } from './toolIcons'
 import { ICONS } from './toolIcons'
 
-/** الأنماط المتاحة في «اشرحه بطريقة أخرى» بترتيبها، ومعها ما يناسب المادة من أدوات الدرس */
-export type ModeView = Extract<PackTool, 'zero' | 'simple' | 'detailed' | 'solve' | 'examples' | 'compare' | 'cause' | 'sequence' | 'concept' | 'mindmap' | 'terms' | 'mistakes'>
-const SCIENCE = /الرياضيات|الفيزياء|الكيمياء|العلوم الهندسية/
-
-/** أسماء تناسب طبيعة المادة */
-export function modeLabel(t: ModeView, subject: string): string {
-  const sci = SCIENCE.test(subject)
-  const bio = /الأحياء/.test(subject)
-  const lang = /اللغة/.test(subject)
-  switch (t) {
-    case 'zero': return 'من الصفر'
-    case 'simple': return 'شرح مبسط'
-    case 'detailed': return 'شرح تفصيلي'
-    case 'solve': return sci ? 'خطوات الحل' : 'خطوة بخطوة'
-    case 'examples': return sci ? 'أمثلة محلولة' : lang ? 'أمثلة وتطبيقات' : 'أمثلة إضافية'
-    case 'compare': return 'جدول مقارنة'
-    case 'cause': return sci ? 'إذا… فإن' : 'السبب والنتيجة'
-    case 'sequence': return bio ? 'تسلسل العملية' : sci ? 'ترتيب الخطوات' : 'التسلسل'
-    case 'concept': return 'خريطة المفاهيم'
-    case 'mindmap': return 'الخريطة الذهنية'
-    case 'terms': return sci ? 'القوانين والمصطلحات' : lang ? 'القواعد والمصطلحات' : 'المصطلحات'
-    case 'mistakes': return 'أخطاء شائعة'
-  }
-}
-
-/** ترتيب الأنماط: التسعة الأساسية أولاً، ثم ما يخص المادة */
-export function modeOrder(subject: string): ModeView[] {
-  const sci = SCIENCE.test(subject)
-  const core: ModeView[] = ['zero', 'simple', 'detailed', 'solve', 'examples', 'compare', 'cause', 'sequence', 'concept']
-  return [...core, 'mindmap', ...(sci ? (['terms', 'mistakes'] as const) : (['terms'] as const))]
-}
-export const modesOf = (p: LessonPack) => modeOrder(p.subject).filter((t) => hasTool(p, t))
+export { modeLabel, modeOrder, modesOf, type ModeView } from './toolIcons'
+import { modeLabel, modesOf, type ModeView } from './toolIcons'
 
 const MAPS: ModeView[] = ['concept', 'mindmap']
 const KEY = 'rafeeq-mode'

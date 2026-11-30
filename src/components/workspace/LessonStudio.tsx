@@ -1,15 +1,14 @@
 import { useState } from 'react'
-import { BookOpenText, FileText, GraduationCap, Moon, Network, Search, Sparkles, X } from 'lucide-react'
+import { GraduationCap, Search, Sparkles, X } from 'lucide-react'
 import { num } from '../../lib/format'
-import { hasTool, PACK_TOOLS, packOf, toolData, unitOf, unitTools, usePacks, type LessonPack, type PackTool } from '../../services/study/lessonPack'
+import { normAr, toolItems, type LessonAction, type ToolItem } from '../../lib/lessonActions'
+import { PACK_TOOLS, packOf, toolData, unitOf, unitTools, usePacks, type LessonPack, type PackTool } from '../../services/study/lessonPack'
 import { useDocs } from '../../services/books/process'
 import { getState } from '../../store/store'
-import { openPage } from '../../store/viewer'
 import type { Focus, Notebook, StudyOutput } from '../../types'
 import { ToolsPanel } from './ToolsPanel'
 import type { ToolKind } from './ToolDialog'
-import { ICONS, packLabel } from './toolIcons'
-import { modeLabel, modesOf, type ModeView } from './LessonModes'
+import { packLabel } from './toolIcons'
 
 export { packLabel }
 
@@ -25,63 +24,30 @@ export function packOutput(notebook: Notebook, p: LessonPack, t: PackTool): { ou
   return { output, keep: !saved && t !== 'match' && (output.data.kind === 'quiz' || output.data.kind === 'cards') }
 }
 
-/** عدد العناصر بجانب الأداة (بطاقات، أسئلة…) */
-const countOf = (p: LessonPack, t: PackTool) => (t === 'cards' ? p.cards.length : t.startsWith('quiz') ? p.quiz.filter((q) => q.level === t.slice(5)).length : t === 'worksheet' ? p.worksheet.length : t === 'qa' ? p.qa.length : 0)
-
-/** الأدوات الأساسية في أعلى الدرس: الشرح والملخص والخريطة */
-const MAIN: PackTool[] = ['explain', 'short', 'mindmap']
-
 interface Props {
-  /** يبدأ الدرس مع رفيق في المحادثة */
-  onTeach?: () => void
   notebook: Notebook
   focus?: Focus
   activeIds: string[]
-  onPack: (p: LessonPack, t: PackTool) => void
+  /** ينفّذ أداة من القائمة (مساحة المادة) */
+  onRun: (a: LessonAction) => void
   onTool: (k: ToolKind) => void
   onOpen: (o: StudyOutput) => void
-  /** يعرض محتوى جاهزاً دون حفظه (أدوات الوحدة) */
-  onShow?: (o: StudyOutput, prepared: string) => void
 }
 
-/** تطبيع البحث العربي: بلا تشكيل، والهمزات ألف، والتاء المربوطة هاء، والألف المقصورة ياء */
-const norm = (x: string) => x.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().trim()
-
-interface Item { key: string; label: string; group: string; icon: typeof FileText; n?: number; on: () => void; main?: boolean }
-
-export function LessonStudio({ notebook, focus, activeIds, onPack, onTool, onOpen, onShow, onTeach }: Props) {
+/** قائمة أدوات الدرس في مساحة المادة على الهاتف (والشاشات الضيقة): نفس قائمة الشريط الجانبي مع بحث */
+export function LessonStudio({ notebook, focus, activeIds, onRun, onTool, onOpen }: Props) {
   usePacks()
   const docs = useDocs()
   const [q, setQ] = useState('')
   const unit = focus?.sectionId ? unitOf(docs[focus.bookId]?.sections ?? [], focus.sectionId) : null
   const ut = unit && focus ? unitTools(focus.bookId, unit) : null
-  const show = (kind: string, title: string, data: StudyOutput['data']) => onShow?.({ id: `unit-${focus!.bookId}-${unit!.title}-${kind}`, notebookId: notebook.id, title, createdAt: Date.now(), data }, `من المحتوى الجاهز لـ${num(ut!.ready)} من ${num(ut!.total)} درساً في الوحدة، وكل جملة بمصدرها.`)
   const p = focus ? packOf(focus.bookId, focus.sectionId) : undefined
-  const tools = p ? PACK_TOOLS.filter((t) => hasTool(p, t.id)) : []
-  const modes = p ? modesOf(p).filter((m) => m !== 'mindmap' && m !== 'terms' && m !== 'mistakes') : []
-  const it = (t: PackTool, group: string, label = PACK_TOOLS.find((x) => x.id === t)!.label, main = false): Item => ({ key: t, label, group, icon: ICONS[t], n: p ? countOf(p, t) : 0, on: () => onPack(p!, t), main })
-  // كل أدوات الدرس في قائمة واحدة مرتبة بالمجموعات، يُبحث فيها بالاسم أو المجموعة
-  const items: Item[] = p
-    ? [
-        ...MAIN.filter((t) => hasTool(p, t)).map((t) => it(t, 'الأساسيات', t === 'short' ? 'الملخص' : t === 'mindmap' ? 'الخريطة الذهنية' : 'شرح الدرس', true)),
-        ...modes.map((m: ModeView) => it(m, 'اشرحه بطريقة أخرى', modeLabel(m, p.subject))),
-        ...tools.filter((t) => t.group === 'read' && !MAIN.includes(t.id)).map((t) => it(t.id, 'اقرأ وراجع', t.id === 'terms' ? modeLabel('terms', p.subject) : t.id === 'mistakes' ? modeLabel('mistakes', p.subject) : t.label)),
-        ...tools.filter((t) => t.group === 'practice').map((t) => it(t.id, 'تدرّب')),
-        { key: 'pages', label: 'صفحات الكتاب', group: 'اقرأ وراجع', icon: BookOpenText, on: () => openPage({ bookId: p.bookId, page: p.from }) },
-        ...(ut && onShow
-          ? [
-              { key: 'u-sum', label: 'ملخص الوحدة', group: `الوحدة كلها: ${unit!.title}`, icon: FileText, n: ut.ready, on: () => show('summary', `ملخص الوحدة: ${unit!.title}`, ut.summary) },
-              { key: 'u-final', label: 'مراجعة الوحدة قبل الامتحان', group: `الوحدة كلها: ${unit!.title}`, icon: Moon, on: () => show('final', `مراجعة الوحدة قبل الامتحان: ${unit!.title}`, ut.final) },
-              { key: 'u-map', label: 'خريطة الوحدة', group: `الوحدة كلها: ${unit!.title}`, icon: Network, on: () => show('map', `خريطة الوحدة: ${unit!.title}`, ut.map) },
-            ]
-          : []),
-      ]
-    : []
-  const nq = norm(q)
-  const found = nq ? items.filter((x) => norm(`${x.label} ${x.group}`).includes(nq)) : items
+  const items = p ? toolItems(p, ut && unit ? { title: unit.title, ready: ut.ready } : null) : []
+  const nq = normAr(q)
+  const found = nq ? items.filter((x) => normAr(`${x.label} ${x.group}`).includes(nq)) : items
   const groups = [...new Set(found.map((x) => x.group))]
-  const btn = (x: Item) => (
-    <button key={x.key} className={x.main ? 'tool tool-main' : 'tool'} onClick={x.on}>
+  const btn = (x: ToolItem) => (
+    <button key={x.key} className={x.main ? 'tool tool-main' : 'tool'} onClick={() => onRun(x.action)}>
       <x.icon aria-hidden="true" />
       <span>{x.label}</span>
       {x.n ? <small className="muted">{num(x.n)}</small> : null}
@@ -94,14 +60,14 @@ export function LessonStudio({ notebook, focus, activeIds, onPack, onTool, onOpe
       ) : !p ? (
         <>
           <p className="hint">لم يُجهَّز محتوى «{focus.title}» بعد. اسأل رفيق عنه مباشرة، أو أنشئ أدواته بنفسك أدناه.</p>
-          {onTeach && <button className="btn btn-gold studio-teach" onClick={onTeach}><GraduationCap aria-hidden="true" /> ادرس مع رفيق خطوة بخطوة</button>}
+          <button className="btn btn-gold studio-teach" onClick={() => onRun({ t: 'teach' })}><GraduationCap aria-hidden="true" /> ادرس مع رفيق خطوة بخطوة</button>
         </>
       ) : (
         <>
           <div className="studio-head">
             <strong className="studio-title">{p.title}</strong>
             <p className="ready-tag"><Sparkles aria-hidden="true" /> {packLabel(p)}</p>
-            {onTeach && <button className="btn btn-gold studio-teach" onClick={onTeach}><GraduationCap aria-hidden="true" /> ادرس مع رفيق خطوة بخطوة</button>}
+            <button className="btn btn-gold studio-teach" onClick={() => onRun({ t: 'teach' })}><GraduationCap aria-hidden="true" /> ادرس مع رفيق خطوة بخطوة</button>
           </div>
           <label className="studio-search">
             <Search aria-hidden="true" />

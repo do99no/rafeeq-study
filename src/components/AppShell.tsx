@@ -8,6 +8,7 @@ import { Link } from '../router'
 import { actions, useStore } from '../store/store'
 import { Dialog } from './Dialog'
 import { Logo } from './Logo'
+import { SidebarTools } from './SidebarTools'
 
 const NAV = [
   { to: '/', label: 'الرئيسية', icon: House },
@@ -94,7 +95,7 @@ function AccountBox() {
   )
 }
 
-function NavContent({ path, slot }: { path: string; slot?: boolean }) {
+function NavContent({ path, onDone }: { path: string; onDone?: () => void }) {
   const profiles = useStore((s) => s.profiles)
   const activeId = useStore((s) => s.activeId)
   const account = !!useAccount().session
@@ -111,8 +112,8 @@ function NavContent({ path, slot }: { path: string; slot?: boolean }) {
           )
         })}
       </nav>
-      {/* مكان أدوات الدرس المفتوح (تضعها مساحة المادة هنا على الشاشات العريضة) */}
-      {slot && <div id="side-slot" className="side-slot" />}
+      {/* أدوات الدرس المفتوح أو آخر درس: في كل الصفحات */}
+      <SidebarTools path={path} onDone={onDone} />
       <AccountBox />
       {!account && <label className="profile-switch" title="تبديل الطالب">
         <Users aria-hidden="true" />
@@ -153,7 +154,7 @@ export function AppShell({ path, compact, children }: { path: string; compact: b
     <div className={compact ? 'shell shell-compact' : 'shell'}>
       <aside className="sidebar">
         <Brand />
-        <NavContent path={path} slot />
+        <NavContent path={path} />
       </aside>
       <header className="topbar">
         <button className="icon-btn" onClick={() => setOpen(true)} aria-label="فتح القائمة">
@@ -165,7 +166,7 @@ export function AppShell({ path, compact, children }: { path: string; compact: b
       {open && (
         <Dialog variant="start" title="رفيق" onClose={() => setOpen(false)}>
           <div className="drawer-nav">
-            <NavContent path={path} />
+            <NavContent path={path} onDone={() => setOpen(false)} />
           </div>
         </Dialog>
       )}

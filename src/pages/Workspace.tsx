@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
-import { createPortal } from 'react-dom'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { onAction, takeAction, type LessonAction } from '../lib/lessonActions'
+import { openPage } from '../store/viewer'
 import { BookMarked, History, MessageSquarePlus, MessagesSquare, NotebookPen, PanelRightClose, PanelRightOpen, Pencil, Trash2, WandSparkles } from 'lucide-react'
 import { hasAsk, onAsk, queueAsk } from '../lib/study'
 import { Dialog } from '../components/Dialog'
@@ -17,7 +18,7 @@ import { buildVectors } from '../services/rag/search'
 import { Link } from '../router'
 import { actions, chatOf, useData } from '../store/store'
 import type { StudyOutput } from '../types'
-import { MODE_TOOLS, syncPacks, type LessonPack, type PackTool } from '../services/study/lessonPack'
+import { MODE_TOOLS, packOf, syncPacks, unitOf, unitTools, type LessonPack, type PackTool } from '../services/study/lessonPack'
 import { LessonModes, type ModeView } from '../components/workspace/LessonModes'
 
 const OutputDialog = lazy(() => import('../components/outputs/OutputDialog'))
@@ -51,8 +52,6 @@ export default function Workspace({ id }: { id: string }) {
   const ai = useAI()
   const isWide = useWide()
   const inSidebar = useSidebar()
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => setSlot(document.getElementById('side-slot')), [inSidebar])
   const [off, setOff] = useState<string[]>([])
   /** الهاتف: «الدرس» (أدواته ودروسه) أو «اسأل رفيق». طلب منتظر من صفحة أخرى يفتح المحادثة */
   const [tab, setTab] = useState<'lesson' | 'chat'>(() => (hasAsk(id) ? 'chat' : 'lesson'))
@@ -70,6 +69,18 @@ export default function Workspace({ id }: { id: string }) {
   const toggleSide = () => setSideOff((v) => { try { localStorage.setItem('rafeeq-ws-side', v ? 'on' : 'off') } catch { /* بلا تخزين */ } return !v })
 
   const exists = !!notebook
+  /** أحدث نسخة من منفّذ الأدوات (للطلبات القادمة من الشريط الجانبي) */
+  const runRef = useRef<(a: LessonAction, tries?: number) => void>(() => {})
+  useEffect(() => {
+    const run = () => {
+      const a = takeAction(id)
+      if (a) runRef.current(a)
+    }
+    // بعد أول رسم، ليكون المنفّذ جاهزاً
+    const t = setTimeout(run, 0)
+    const off = onAction(run)
+    return () => (clearTimeout(t), off())
+  }, [id])
   useEffect(() => onAsk(() => { if (hasAsk(id)) setTab('chat') }), [id])
   useEffect(() => {
     if (exists) actions.touchNotebook(id)
@@ -127,6 +138,27 @@ export default function Workspace({ id }: { id: string }) {
       }}
     />
   )
+  const runAction = (a: LessonAction, tries = 0): void => {
+    const f = notebook.focus
+    if (a.t === 'teach') {
+      queueAsk(notebook.id, { text: 'ادرس معي هذا الدرس خطوة بخطوة', task: 'teach' })
+      setTab('chat')
+      return
+    }
+    const p = f ? packOf(f.bookId, f.sectionId) : undefined
+    if (!f || !p) {
+      if (tries < 20) setTimeout(() => runRef.current(a, tries + 1), 500)
+      return
+    }
+    if (a.t === 'pack') return openPack(p, a.tool)
+    if (a.t === 'pages') return openPage({ bookId: p.bookId, page: p.from })
+    const unit = f.sectionId ? unitOf(docs[f.bookId]?.sections ?? [], f.sectionId) : null
+    const ut = unit ? unitTools(f.bookId, unit) : null
+    if (!unit || !ut) return
+    const [data, title] = a.which === 'summary' ? [ut.summary, 'ملخص الوحدة'] : a.which === 'final' ? [ut.final, 'مراجعة الوحدة قبل الامتحان'] : [ut.map, 'خريطة الوحدة']
+    setShown({ output: { id: `unit-${f.bookId}-${unit.title}-${a.which}`, notebookId: notebook.id, title: `${title}: ${unit.title}`, createdAt: Date.now(), data }, prepared: `من المحتوى الجاهز لـ${num(ut.ready)} من ${num(ut.total)} درساً في الوحدة، وكل جملة بمصدرها.` })
+  }
+  runRef.current = runAction
   const tools = (
     <LessonStudio
       notebook={notebook}
@@ -134,12 +166,7 @@ export default function Workspace({ id }: { id: string }) {
       activeIds={activeIds}
       onTool={setTool}
       onOpen={(o) => setOutputId(o.id)}
-      onShow={(output, prepared) => setShown({ output, prepared })}
-      onPack={openPack}
-      onTeach={() => {
-        queueAsk(notebook.id, { text: 'ادرس معي هذا الدرس خطوة بخطوة', task: 'teach' })
-        setTab('chat')
-      }}
+      onRun={(a) => runAction(a)}
     />
   )
 
@@ -183,7 +210,7 @@ export default function Workspace({ id }: { id: string }) {
       )}
       {((isWide && !sideOff) || (!isWide && tab === 'lesson')) && (
         <aside className="ws-side ws-menu" aria-label="الدرس وأدواته">
-          {!(inSidebar && slot) && <div className="side-tabs segmented" role="tablist" aria-label="القائمة">
+          {!inSidebar && <div className="side-tabs segmented" role="tablist" aria-label="القائمة">
             <button role="tab" aria-selected={sideTab === 'tools'} onClick={() => setSideTab('tools')}>
               <WandSparkles aria-hidden="true" /> أدوات الدرس
             </button>
@@ -191,19 +218,12 @@ export default function Workspace({ id }: { id: string }) {
               <BookMarked aria-hidden="true" /> الدروس <span className="count">{num(books.length)}</span>
             </button>
           </div>}
-          {inSidebar && slot && <h2 className="ws-menu-h">الدروس <span className="count">{num(books.length)}</span></h2>}
-          {sideTab === 'tools' && !(inSidebar && slot) ? tools : sources}
+          {inSidebar && <h2 className="ws-menu-h">الدروس <span className="count">{num(books.length)}</span></h2>}
+          {sideTab === 'tools' && !inSidebar ? tools : sources}
         </aside>
       )}
-      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => { if (inSidebar && slot) return void (slot.querySelector('input') as HTMLInputElement | null)?.focus(); setSideTab('tools'); if (isWide) { if (sideOff) toggleSide() } else setTab('lesson') }} onPack={openPack} onModes={(p) => setModes({ p })} />}
+      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => { if (inSidebar) return void document.querySelector<HTMLInputElement>('.sidebar .studio-search input')?.focus(); setSideTab('tools'); if (isWide) { if (sideOff) toggleSide() } else setTab('lesson') }} onPack={openPack} onModes={(p) => setModes({ p })} />}
 
-      {inSidebar && slot && createPortal(
-        <section className="side-tools" aria-label="أدوات الدرس">
-          <h2><WandSparkles aria-hidden="true" /> أدوات الدرس</h2>
-          {tools}
-        </section>,
-        slot,
-      )}
       {dialog === 'add' && <AddSourceDialog notebook={notebook} onClose={() => setDialog(null)} />}
       {dialog === 'edit' && <NotebookForm notebook={notebook} onClose={() => setDialog(null)} />}
       {dialog === 'history' && (
