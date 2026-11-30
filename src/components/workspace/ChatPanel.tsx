@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { canSpeak, speak as speakText, stopSpeaking } from '../../lib/speech'
 import { cachedSpoken, spokenScript } from '../../services/study/spoken'
-import { ArrowUp, BookOpenCheck, BookOpenText, BookPlus, Sparkles, WandSparkles, Check, CircleHelp, Copy, GraduationCap, Layers, ListChecks, LoaderCircle, NotebookPen, RotateCcw, Square, Target, Volume2, VolumeX, X } from 'lucide-react'
+import { ArrowUp, BookOpenCheck, BookPlus, Sparkles, WandSparkles, Check, CircleHelp, Copy, GraduationCap, Layers, ListChecks, LoaderCircle, NotebookPen, RotateCcw, Square, Target, Volume2, VolumeX, X } from 'lucide-react'
 import { num } from '../../lib/format'
 import { onAsk, takeAsk } from '../../lib/study'
 import { useDocs } from '../../services/books/process'
@@ -22,6 +22,7 @@ import { LessonPicker } from './LessonPicker'
 import { citeOf, packOf, textWithCites, usePacks, type LessonPack, type PackTool } from '../../services/study/lessonPack'
 import { normalize } from '../../lib/arabic'
 import { PagesNote } from './PagesNote'
+import { LessonQuick } from './LessonQuick'
 
 const NONE: Message[] = []
 const plain = (t: string) => t.replace(/\*\*|`|#+ |^> ?/gm, '').replace(/\s?\[\d+\]/g, '')
@@ -57,6 +58,8 @@ interface Props {
   onTools?: () => void
   /** يفتح أداة من المحتوى الجاهز للدرس */
   onPack?: (p: LessonPack, t: PackTool) => void
+  /** مساحة «اشرحه بطريقة أخرى» */
+  onModes?: (p: LessonPack) => void
 }
 
 /** خطوة من الشرح الجاهز: فكرة، ثم سؤال فهم ينتظر إجابة الطالب */
@@ -90,7 +93,7 @@ const MODE_ASK: [RegExp, 'zero' | 'simple' | 'detailed' | 'cause' | 'sequence'][
   [/تسلسل|ترتيب|مراحل/, 'sequence'],
 ]
 
-export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutput, onTools, onPack }: Props) {
+export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutput, onTools, onPack, onModes }: Props) {
   usePacks()
   const data = useData()
   const chatId = chatOf(notebook)
@@ -384,6 +387,7 @@ export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutpu
           </select>
         </div>
       )}
+      {focus && pack && onPack && onModes && messages.length > 0 && <LessonQuick pack={pack} variant="bar" onPack={onPack} onModes={onModes} onTools={onTools} />}
       <div
         className="chat-scroll"
         ref={scroller}
@@ -432,19 +436,9 @@ export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutpu
                       <button className="btn btn-primary btn-lg" onClick={() => send({ text: 'ادرس معي هذا الدرس خطوة بخطوة', task: 'teach' })}>
                         <GraduationCap aria-hidden="true" /> ادرس مع رفيق
                       </button>
-                      <div className="btn-row">
-                        <button className="btn btn-sm" onClick={() => onPack?.(pack, 'explain')}>
-                          <BookOpenCheck aria-hidden="true" /> الشرح كاملاً
-                        </button>
-                        <button className="btn btn-sm" onClick={() => openPage({ bookId: focus.bookId, page: focus.from })}>
-                          <BookOpenText aria-hidden="true" /> صفحات الكتاب
-                        </button>
-                        {onTools && (
-                          <button className="btn btn-sm" onClick={onTools}>
-                            <WandSparkles aria-hidden="true" /> أدوات الدرس
-                          </button>
-                        )}
-                      </div>
+                      {onPack && onModes ? (
+                        <LessonQuick pack={pack} variant="tiles" onPack={onPack} onModes={onModes} onTools={onTools} onPages={() => openPage({ bookId: focus.bookId, page: focus.from })} />
+                      ) : null}
                     </>
                   ) : (
                     <>

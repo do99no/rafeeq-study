@@ -200,8 +200,9 @@ export async function poolChat(b, env, ctx, user, signal, buildBody) {
   let soonest = 0
   for (const provider of order) {
     const vision = hasImages && !!modelFor(provider, true)
+    // mainOnly (للمسؤول فقط، لتجهيز المحتوى): النماذج الرئيسية وحدها، فلا يُكتب محتوى علمي بنموذج أخف
     // النماذج المجانية للمزود بالترتيب (الرئيسي أولاً)؛ المزدحم مؤقتاً يُتخطى دقيقة
-    const models = modelsFor(provider, vision).filter((m) => (busy.get(`${provider}/${m.id}`) ?? 0) < Date.now())
+    const models = modelsFor(provider, vision).filter((m) => (busy.get(`${provider}/${m.id}`) ?? 0) < Date.now()).filter((m) => !(b.mainOnly && ctx?.role === 'admin') || m.tier === 'main')
     if (!models.length) continue
     let mi = 0
     const tried = []

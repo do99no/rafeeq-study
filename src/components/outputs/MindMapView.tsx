@@ -38,7 +38,8 @@ function Node({ node, depth, all }: { node: MindNode; depth: number; all: { open
   )
 }
 
-export function MindMapView({ root }: { root: MindNode }) {
+/** البديل النصي للخريطة: شجرة قابلة للطي (لقارئات الشاشة، وللهواتف الصغيرة جداً) */
+export function TreeList({ root }: { root: MindNode }) {
   const [scale, setScale] = useState(1)
   const [all, setAll] = useState<{ open: boolean; epoch: number } | null>(null)
   const set = (open: boolean) => setAll({ open, epoch: (all?.epoch ?? 0) + 1 })

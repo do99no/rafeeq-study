@@ -161,7 +161,7 @@ export type OutputData =
   | { kind: 'note'; text: string; citations: Citation[] }
   | { kind: 'quiz'; questions: QuizQuestion[]; meta?: ExamMeta }
   | { kind: 'cards'; cards: Flashcard[]; known: string[] }
-  | { kind: 'mindmap'; root: MindNode }
+  | { kind: 'mindmap'; root: MindNode; /** concept: خريطة مفاهيم تُكتب العلاقة فيها على الخط */ style?: 'mind' | 'concept' }
 export type OutputKind = OutputData['kind']
 
 export interface StudyOutput {

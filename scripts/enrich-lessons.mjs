@@ -3,6 +3,7 @@
 //
 // node scripts/enrich-lessons.mjs science|other [حد]
 //   science: الرياضيات والفيزياء والكيمياء والعلوم الهندسية عبر Cloudflare Workers AI (gpt-oss-120b، المعتمد احتياطياً)، فلا تُستهلك حصة Gemini
+//   VIA=gemini مع science: عبر Gemini بنموذجه الرئيسي فقط (mainOnly)، وعند نفاد حصته يتولى Workers AI (المعتمد للمواد العلمية)
 //   other:   بقية المواد عبر المجموعة المشتركة (Gemini)
 // المدخل: مقاطع الكتاب المستشهد بها في الحزمة نفسها وشرحها المحفوظ، لا الكتاب كله. يُستأنف من حيث توقف (يتخطى ما له modes).
 // لا يطبع أسراراً. يتوقف بأمان عند نفاد الحصة.
@@ -114,7 +115,7 @@ const cleanNode = (x, ns, depth = 0) => (x && typeof x.label === 'string' && dep
 
 async function generate(p) {
   const science = SCI.includes(p.subject)
-  const body = { provider: 'auto', maxTokens: 9000, ...(science ? { domain: 'science', testFallback: true } : {}), messages: [{ role: 'system', content: SYSTEM(p.subject) }, { role: 'user', content: `${lessonInput(p)}\n\n---\n${ASK(p.subject, p.title)}` }] }
+  const body = { provider: 'auto', maxTokens: 9000, ...(science ? { domain: 'science', ...(process.env.VIA === 'gemini' ? { mainOnly: true } : { testFallback: true }) } : {}), messages: [{ role: 'system', content: SYSTEM(p.subject) }, { role: 'user', content: `${lessonInput(p)}\n\n---\n${ASK(p.subject, p.title)}` }] }
   const r = await req('/chat', { tok, method: 'POST', body })
   const raw = await r.text()
   if (r.status !== 200) return { error: (() => { try { return JSON.parse(raw).code } catch { return `http ${r.status}` } })(), status: r.status }

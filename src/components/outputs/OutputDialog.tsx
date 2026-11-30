@@ -10,7 +10,7 @@ import type { StudyOutput } from '../../types'
 import { Dialog } from '../Dialog'
 import { RichText } from '../RichText'
 import { CardsView } from './CardsView'
-import { MindMapView } from './MindMapView'
+import { MapCanvas } from './MapCanvas'
 import { MatchView } from './MatchView'
 import { QuizView } from './QuizView'
 
@@ -101,7 +101,7 @@ export default function OutputDialog({ output, onClose, prepared }: { output: St
       {data.kind === 'quiz' && <QuizView output={output} questions={data.questions} onClose={onClose} />}
       {data.kind === 'cards' && output.id.endsWith('-match') && <MatchView cards={data.cards} />}
       {data.kind === 'cards' && !output.id.endsWith('-match') && <CardsView outputId={output.id} cards={data.cards} known={data.known} />}
-      {data.kind === 'mindmap' && <MindMapView root={data.root} />}
+      {data.kind === 'mindmap' && <MapCanvas root={data.root} kind={data.style ?? 'mind'} title={output.title} />}
     </Dialog>
   )
 }

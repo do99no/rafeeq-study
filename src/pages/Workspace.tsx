@@ -15,7 +15,8 @@ import { buildVectors } from '../services/rag/search'
 import { Link } from '../router'
 import { actions, chatOf, useData } from '../store/store'
 import type { StudyOutput } from '../types'
-import { syncPacks, type LessonPack, type PackTool } from '../services/study/lessonPack'
+import { MODE_TOOLS, syncPacks, type LessonPack, type PackTool } from '../services/study/lessonPack'
+import { LessonModes, type ModeView } from '../components/workspace/LessonModes'
 
 const OutputDialog = lazy(() => import('../components/outputs/OutputDialog'))
 const ToolDialog = lazy(() => import('../components/workspace/ToolDialog'))
@@ -43,6 +44,8 @@ export default function Workspace({ id }: { id: string }) {
   /** محتوى جاهز يُعرض دون حفظه في بيانات الطالب */
   const [shown, setShown] = useState<{ output: StudyOutput; prepared: string } | null>(null)
   const [tool, setTool] = useState<ToolKind | null>(null)
+  /** مساحة «اشرحه بطريقة أخرى» والخرائط */
+  const [modes, setModes] = useState<{ p: LessonPack; t?: ModeView } | null>(null)
   /** أدوات الدرس على الشاشة العريضة: درج يُفتح عند الحاجة ويُغلق عند اختيار أداة (أداة واحدة في كل مرة) */
   const [toolsOpen, setToolsOpen] = useState(false)
 
@@ -83,6 +86,8 @@ export default function Workspace({ id }: { id: string }) {
   const addSource = () => setDialog('add')
   const openPack = (p: LessonPack, t: PackTool) => {
     setToolsOpen(false)
+    // الخرائط وطرق الشرح والقوانين والأخطاء الشائعة: في مساحة واحدة ينتقل الطالب فيها بين الطرق
+    if ((MODE_TOOLS as PackTool[]).includes(t) || t === 'mindmap') return setModes({ p, t: t as ModeView })
     const { output, keep } = packOutput(notebook, p, t)
     if (keep || data.outputs.some((o) => o.id === output.id)) {
       if (keep) actions.addOutput(output)
@@ -161,7 +166,7 @@ export default function Workspace({ id }: { id: string }) {
           {sources}
         </aside>
       )}
-      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => (isWide ? setToolsOpen(true) : setTab('studio'))} onPack={openPack} />}
+      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => (isWide ? setToolsOpen(true) : setTab('studio'))} onPack={openPack} onModes={(p) => setModes({ p })} />}
       {!isWide && tab === 'studio' && (
         <aside className="ws-side" aria-labelledby="tools-h">
           <h2 id="tools-h">أدوات الدرس</h2>
@@ -221,6 +226,11 @@ export default function Workspace({ id }: { id: string }) {
       {output && (
         <Suspense fallback={null}>
           <OutputDialog key={output.id} output={output} onClose={() => setOutputId(null)} prepared={output.id.startsWith('pk-') ? 'من المحتوى الجاهز للدرس. تقدمك فيه محفوظ لك.' : undefined} />
+        </Suspense>
+      )}
+      {modes && (
+        <Suspense fallback={null}>
+          <LessonModes key={modes.p.sectionId} notebook={notebook} pack={modes.p} start={modes.t} onClose={() => setModes(null)} />
         </Suspense>
       )}
       {shown && (

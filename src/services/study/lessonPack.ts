@@ -295,7 +295,7 @@ export function toolData(p: LessonPack, t: PackTool): OutputData {
     case 'qa': return text(p.qa.map((x, i) => `**${i + 1}. ${x.q}**\n${x.a}${ref(x.n)}`).join('\n\n'))
     case 'concept': {
       const walk = (x: PackNode): MindNode => ({ label: x.label, ...(citeOf(p, x.n) ? { cite: citeOf(p, x.n) } : {}), ...(x.children?.length ? { children: x.children.map(walk) } : {}) })
-      return { kind: 'mindmap', root: { ...walk(p.modes!.concept!), label: p.title } }
+      return { kind: 'mindmap', style: 'concept', root: { ...walk(p.modes!.concept!), label: p.title } }
     }
     case 'zero': case 'simple': case 'detailed': case 'solve': case 'examples': case 'compare': case 'cause': case 'sequence': return text(p.modes![t]!)
     case 'mindmap': {

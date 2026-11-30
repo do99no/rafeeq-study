@@ -13,15 +13,18 @@ interface Props {
   activeIds: string[]
   onTool: (k: ToolKind) => void
   onOpen: (o: StudyOutput) => void
+  /** make: أدوات الإنشاء فقط، saved: المحفوظات فقط */
+  part?: 'make' | 'saved'
 }
 
-export function ToolsPanel({ notebook, activeIds, onTool, onOpen }: Props) {
+export function ToolsPanel({ notebook, activeIds, onTool, onOpen, part }: Props) {
   const outputs = useData().outputs.filter((o) => o.notebookId === notebook.id)
   const { service, config } = useAI()
   const noAI = service.state === 'unset' && !config.ollama.on
 
   return (
     <div className="ws-panel-body">
+      {part !== 'saved' && (<>
       <div className="tools">
         {KINDS.map((k) => {
           const { label, icon: Icon } = outputMeta[k]
@@ -45,7 +48,8 @@ export function ToolsPanel({ notebook, activeIds, onTool, onOpen }: Props) {
         </button>
       </div>
       {noAI ? <p className="hint">أدوات الإنشاء تعمل بعد تفعيل الذكاء الاصطناعي من الإعدادات. الملاحظات والمحفوظات متاحة.</p> : !activeIds.length && <p className="hint">حدّد مصدراً جاهزاً لتفعيل الأدوات.</p>}
-      {outputs.length > 0 && (
+      </>)}
+      {part !== 'make' && outputs.length > 0 && (
         <>
           <h3 className="ws-sub">المحفوظات</h3>
           <ul className="saved">
