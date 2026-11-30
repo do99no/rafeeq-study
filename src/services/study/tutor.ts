@@ -11,6 +11,7 @@ import { pageImages, planPages, type PagePlan, type PageRef } from './pages'
 import { errataNote, errataOf } from '../../data/errata'
 import { getState } from '../../store/store'
 import { imagesNote, LEVELS, subjectGuide, SYMBOLIC, TASKS, TUTOR } from './prompts'
+import { packOf } from './lessonPack'
 
 export interface Ctx {
   /** المصادر المفعلة في الدفتر */
@@ -273,12 +274,17 @@ export async function* respond(ask: Ask, history: Message[], ctx: Ctx, signal: A
   // أخطاء موثقة في الكتاب نفسه، في صفحات المقاطع أو الدرس
   const fixes = errataNote([...new Set([...hits.flatMap((h) => errataOf(h.bookId, h.page)), ...(focus ? errataOf(focus.bookId, focus.from, focus.to) : [])])])
 
+  // خلاصة الشرح المحفوظ للدرس الحالي (قرأها الطالب): كي يتسق رد المدرّس معها؛ المرجع يبقى المقاطع
+  const stored = focus ? packOf(focus.bookId, focus.sectionId)?.summary?.short : undefined
+  const storedNote = stored ? `
+
+خلاصة شرح رفيق المحفوظ لهذا الدرس (قرأها الطالب؛ للاتساق فقط، ولا يُستشهد بها): ${stored.replace(/[d+]/g, '').slice(0, 700)}` : ''
   const messages: ChatMsg[] = [
     { role: 'system', content: `${TUTOR}${guide ? `\n${guide}` : ''}\n${LEVELS[ctx.level].ask}${where}${weakNote}${fixes ? `\n${fixes}` : ''}` },
     ...historyMsgs(history),
     {
       role: 'user',
-      content: `المقاطع:\n\n${passagesText(hits)}\n\n---\n${instruction}${unreadNote}`,
+      content: `المقاطع:\n\n${passagesText(hits)}\n\n---\n${instruction}${unreadNote}${storedNote}`,
       ...(shots.length ? { images: shots.map((s) => s.url), imagesNote: imagesNote(noteList) } : {}),
     },
   ]
