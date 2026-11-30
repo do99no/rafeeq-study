@@ -122,7 +122,7 @@ export function Home() {
                     <small className="muted">
                       {sp && (sp.done || sp.started)
                         ? `${sp.mastery === null ? sp.masteryLabel : `الإتقان: ${sp.masteryLabel}`}${sp.lastAt ? ` · ${ago(sp.lastAt)}` : ''}`
-                        : readyN ? `${lessonsCount(lessons.length)} · لم تبدأها بعد` : 'المحتوى الجاهز قيد الإعداد'}
+                        : readyN ? `${lessonsCount(lessons.length)} · لم تبدأها بعد` : nbBooks.length < n.bookIds.length ? 'تُجهَّز كتبها على هذا الجهاز…' : 'المحتوى الجاهز قيد الإعداد'}
                     </small>
                     {sp?.next && readyN > 0 && <small className="sc-next">التالي: {sp.next.title}</small>}
                   </span>

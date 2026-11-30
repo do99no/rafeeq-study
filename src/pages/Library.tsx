@@ -103,7 +103,7 @@ export default function Library() {
                       <h3 className="book-title">{b.title}</h3>
                       <p className="muted">{[d?.pageCount && `${num(d.pageCount)} صفحة`, used.length ? used.join('، ') : ''].filter(Boolean).join(' · ')}</p>
                       {d?.reason && <p className="muted book-reason">{d.reason}</p>}
-                      {!run && d && (
+                      {!run && d && !b.subject && (
                         <details className="book-tech">
                           <summary>تفاصيل تقنية</summary>
                           <p>{details(b, d)}</p>
@@ -141,15 +141,20 @@ export default function Library() {
                       {statusText(d)}
                     </span>
                     <span className="row-actions">
-                      <button className="icon-btn" onClick={() => openPage({ bookId: b.id, page: 1 })} aria-label={`قراءة «${b.title}»`}>
-                        <BookOpenText />
+                      <button className="btn btn-sm book-read" onClick={() => openPage({ bookId: b.id, page: 1 })} aria-label={`قراءة «${b.title}»`}>
+                        <BookOpenText aria-hidden="true" /> اقرأ
                       </button>
-                      <button className="icon-btn" onClick={() => setRenaming(b)} aria-label={`تغيير اسم «${b.title}»`}>
-                        <Pencil />
-                      </button>
-                      <button className="icon-btn" onClick={() => setRemoving(b)} aria-label={`حذف «${b.title}»`}>
-                        <Trash2 />
-                      </button>
+                      {/* كتب المنهج ثابتة: لا تُحذف ولا يُغيَّر اسمها من حساب الطالب */}
+                      {!b.subject && (
+                        <>
+                          <button className="icon-btn" onClick={() => setRenaming(b)} aria-label={`تغيير اسم «${b.title}»`}>
+                            <Pencil />
+                          </button>
+                          <button className="icon-btn" onClick={() => setRemoving(b)} aria-label={`حذف «${b.title}»`}>
+                            <Trash2 />
+                          </button>
+                        </>
+                      )}
                     </span>
                   </li>
                 )

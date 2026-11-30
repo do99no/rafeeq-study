@@ -29,7 +29,7 @@ export function IntensivePlan() {
     return (
       <section className="panel iplan" aria-busy="true">
         <h2>خطة إنهاء المنهج</h2>
-        <p className="muted">يحسب رفيق حجم منهجك من كتبك… تظهر الخطة كاملة بعد قليل.</p>
+        <p className="thinking">يحسب رفيق حجم منهجك من كتبك (أول مرة على هذا الجهاز فقط)… تظهر الخطة خلال ثوانٍ.</p>
       </section>
     )
   const isDone = (s: Session) => doneKeys.has(s.key) || checked.includes(s.key)
