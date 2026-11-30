@@ -14,7 +14,7 @@ import { PROVIDERS, envKeys } from './providers.mjs'
 import { upstream } from './upstream.mjs'
 
 
-const MAX_ATTEMPTS = 4
+const MAX_ATTEMPTS = 8
 /** حدود معروفة من الوثائق الرسمية؛ ما لا يُعرف رقمه يُعرض «غير متاح» */
 const KNOWN = { openrouter: { rpd: 50 }, groq: { rpd: 1000 } }
 
@@ -106,11 +106,15 @@ export async function pickKey(DB, provider, exclude = [], model) {
   const keys = await all(DB, "SELECT * FROM ai_keys WHERE provider = ? AND enabled = 1 AND status NOT IN ('auth', 'missing') ORDER BY project, created", provider)
   const usable = keys.filter((k) => !exclude.includes(k.id))
   if (!usable.length) return { key: null, why: keys.length ? 'keys_failed' : 'no_keys' }
-  const primary = usable[0].project
-  const q = await quotaState(DB, provider, primary, model)
-  if (q.state === 'exhausted') return { key: null, why: 'quota', until: q.until }
-  const inProject = usable.filter((k) => k.project === primary).sort((a, b) => (a.last_used ?? 0) - (b.last_used ?? 0))
-  return { key: inProject[0], quota: q }
+  // حسابات صاحب المشروع المستقلة (مشروع لكل حساب بحصته المجانية): الأول المتاح بالترتيب، بإذن صريح من صاحب المشروع
+  let until = 0
+  for (const project of [...new Set(usable.map((k) => k.project))]) {
+    const q = await quotaState(DB, provider, project, model)
+    if (q.state === 'exhausted') { until = until ? Math.min(until, q.until) : q.until; continue }
+    const inProject = usable.filter((k) => k.project === project).sort((a, b) => (a.last_used ?? 0) - (b.last_used ?? 0))
+    return { key: inProject[0], quota: q }
+  }
+  return { key: null, why: 'quota', until }
 }
 
 async function logUsage(DB, k, model, user, kind, ok, tin = 0, tout = 0) {
@@ -250,12 +254,8 @@ export async function poolChat(b, env, ctx, user, signal, buildBody) {
           continue
         }
         // الحصة أو حد الدقيقة لهذا النموذج: النموذج المجاني التالي، ثم مزود آخر
-        if (r.code === 'quota' || r.code === 'rate') {
-          mi++
-          // النموذج التالي يبدأ من المشروع الأساسي نفسه، لا من مشروع آخر
-          tried.length = 0
-          continue
-        }
+        // حصة هذا الحساب: الحساب التالي بالنموذج نفسه (pickKey يتخطى المشاريع المستنفدة)، ثم النموذج التالي
+        if (r.code === 'quota' || r.code === 'rate') continue
         break
       }
     }
