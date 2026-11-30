@@ -237,12 +237,13 @@ export function CompareView({ p, text }: { p: LessonPack; text: string }) {
 }
 
 // ===== أمثلة تُكشف حلولها تدريجياً =====
-const SOL = /(?:^|\n)\s*(?:[-*]\s*)?\**(?:الحل|المعطيات|المعطى|التعويض|الإجابة|الإعراب|الشرح|التوضيح|Answer|Solution)\**\s*[:：]/
+const SOL = /(?:^|\n)\s*(?:[-*]\s*|[\d٠-٩]{1,2}[.)]\s*)?\**(?:الحل|المعطيات|المعطى|التعويض|الإجابة|الإعراب|الشرح|التوضيح|التطبيق|Answer|Solution)\**\s*[:：]/
 export function exampleBlocks(text: string) {
   const lines = text.split('\n').map((l) => l.replace(/^\s*>\s?/, ''))
   const blocks: string[] = []
   for (const l of lines) {
-    if (/^\s*\**\s*(?:مثال|Example)\s*\d*/.test(l) || !blocks.length) blocks.push(l)
+    // «مثال 1:» أو «المثال الأول:» أو «Example 1:»
+    if (/^\s*\**\s*(?:(?:ال)?مثال|Example)/.test(l) || !blocks.length) blocks.push(l)
     else blocks[blocks.length - 1] += '\n' + l
   }
   return blocks.map((b) => b.trim()).filter(Boolean)
@@ -257,7 +258,7 @@ function Example({ p, block, k }: { p: LessonPack; block: string; k: number }) {
     <li className="vz-example">
       <span className="vz-num" aria-hidden="true">{num(k + 1)}</span>
       <div className="vz-body">
-        <Rich p={p} text={head.replace(/^\s*\**\s*مثال\s*\d*\s*\**\s*[:：]?\s*/, '')} />
+        <Rich p={p} text={head.replace(/^\s*\**\s*(?:ال)?مثال(?:\s+(?:[\d٠-٩]+|ال[ء-ي]+))?\s*\**\s*[:：]?\s*/, '')} />
         {body &&
           (open ? (
             <div className="vz-solution vz-in"><Rich p={p} text={body} /></div>
