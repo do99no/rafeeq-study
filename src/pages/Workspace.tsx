@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { BookMarked, History, MessageSquarePlus, MessagesSquare, NotebookPen, PanelRightClose, PanelRightOpen, Pencil, Trash2, WandSparkles } from 'lucide-react'
 import { hasAsk, onAsk, queueAsk } from '../lib/study'
 import { Dialog } from '../components/Dialog'
@@ -32,12 +33,26 @@ const useWide = () =>
     () => wide.matches,
   )
 
+/** الشريط الجانبي الرئيسي ظاهر (900 بكسل فأكثر): فيه تُعرض أدوات الدرس */
+const sideMq = matchMedia('(min-width: 900px)')
+const useSidebar = () =>
+  useSyncExternalStore(
+    (l) => {
+      sideMq.addEventListener('change', l)
+      return () => sideMq.removeEventListener('change', l)
+    },
+    () => sideMq.matches,
+  )
+
 export default function Workspace({ id }: { id: string }) {
   const data = useData()
   const notebook = data.notebooks.find((n) => n.id === id)
   const docs = useDocs()
   const ai = useAI()
   const isWide = useWide()
+  const inSidebar = useSidebar()
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setSlot(document.getElementById('side-slot')), [inSidebar])
   const [off, setOff] = useState<string[]>([])
   /** الهاتف: «الدرس» (أدواته ودروسه) أو «اسأل رفيق». طلب منتظر من صفحة أخرى يفتح المحادثة */
   const [tab, setTab] = useState<'lesson' | 'chat'>(() => (hasAsk(id) ? 'chat' : 'lesson'))
@@ -159,7 +174,7 @@ export default function Workspace({ id }: { id: string }) {
       {!isWide && (
         <div className="ws-tabs segmented" role="tablist" aria-label="أقسام الدفتر">
           <button role="tab" aria-selected={tab === 'lesson'} onClick={() => setTab('lesson')}>
-            <WandSparkles aria-hidden="true" /> الدرس وأدواته
+            <WandSparkles aria-hidden="true" /> {inSidebar ? 'الدروس' : 'الدرس وأدواته'}
           </button>
           <button role="tab" aria-selected={tab === 'chat'} onClick={() => setTab('chat')}>
             <MessagesSquare aria-hidden="true" /> اسأل رفيق
@@ -168,19 +183,27 @@ export default function Workspace({ id }: { id: string }) {
       )}
       {((isWide && !sideOff) || (!isWide && tab === 'lesson')) && (
         <aside className="ws-side ws-menu" aria-label="الدرس وأدواته">
-          <div className="side-tabs segmented" role="tablist" aria-label="القائمة">
+          {!(inSidebar && slot) && <div className="side-tabs segmented" role="tablist" aria-label="القائمة">
             <button role="tab" aria-selected={sideTab === 'tools'} onClick={() => setSideTab('tools')}>
               <WandSparkles aria-hidden="true" /> أدوات الدرس
             </button>
             <button role="tab" aria-selected={sideTab === 'lessons'} onClick={() => setSideTab('lessons')}>
               <BookMarked aria-hidden="true" /> الدروس <span className="count">{num(books.length)}</span>
             </button>
-          </div>
-          {sideTab === 'tools' ? tools : sources}
+          </div>}
+          {inSidebar && slot && <h2 className="ws-menu-h">الدروس <span className="count">{num(books.length)}</span></h2>}
+          {sideTab === 'tools' && !(inSidebar && slot) ? tools : sources}
         </aside>
       )}
-      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => { setSideTab('tools'); if (isWide) { if (sideOff) toggleSide() } else setTab('lesson') }} onPack={openPack} onModes={(p) => setModes({ p })} />}
+      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => { if (inSidebar && slot) return void (slot.querySelector('input') as HTMLInputElement | null)?.focus(); setSideTab('tools'); if (isWide) { if (sideOff) toggleSide() } else setTab('lesson') }} onPack={openPack} onModes={(p) => setModes({ p })} />}
 
+      {inSidebar && slot && createPortal(
+        <section className="side-tools" aria-label="أدوات الدرس">
+          <h2><WandSparkles aria-hidden="true" /> أدوات الدرس</h2>
+          {tools}
+        </section>,
+        slot,
+      )}
       {dialog === 'add' && <AddSourceDialog notebook={notebook} onClose={() => setDialog(null)} />}
       {dialog === 'edit' && <NotebookForm notebook={notebook} onClose={() => setDialog(null)} />}
       {dialog === 'history' && (

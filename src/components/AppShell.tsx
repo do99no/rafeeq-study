@@ -94,7 +94,7 @@ function AccountBox() {
   )
 }
 
-function NavContent({ path }: { path: string }) {
+function NavContent({ path, slot }: { path: string; slot?: boolean }) {
   const profiles = useStore((s) => s.profiles)
   const activeId = useStore((s) => s.activeId)
   const account = !!useAccount().session
@@ -111,6 +111,8 @@ function NavContent({ path }: { path: string }) {
           )
         })}
       </nav>
+      {/* مكان أدوات الدرس المفتوح (تضعها مساحة المادة هنا على الشاشات العريضة) */}
+      {slot && <div id="side-slot" className="side-slot" />}
       <AccountBox />
       {!account && <label className="profile-switch" title="تبديل الطالب">
         <Users aria-hidden="true" />
@@ -151,7 +153,7 @@ export function AppShell({ path, compact, children }: { path: string; compact: b
     <div className={compact ? 'shell shell-compact' : 'shell'}>
       <aside className="sidebar">
         <Brand />
-        <NavContent path={path} />
+        <NavContent path={path} slot />
       </aside>
       <header className="topbar">
         <button className="icon-btn" onClick={() => setOpen(true)} aria-label="فتح القائمة">
