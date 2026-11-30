@@ -17,6 +17,8 @@ export function takeAsk(notebookId: string) {
   pending = null
   return a
 }
+/** هل ينتظر هذا الدفتر طلباً (فتُفتح المحادثة مباشرة) */
+export const hasAsk = (notebookId: string) => pending?.notebookId === notebookId
 export function onAsk(l: () => void) {
   listeners.add(l)
   return () => void listeners.delete(l)

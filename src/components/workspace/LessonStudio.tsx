@@ -1,8 +1,10 @@
-import { FileText, Moon, Network, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { BookOpenText, FileText, GraduationCap, Moon, Network, Search, Sparkles, X } from 'lucide-react'
 import { num } from '../../lib/format'
 import { hasTool, PACK_TOOLS, packOf, toolData, unitOf, unitTools, usePacks, type LessonPack, type PackTool } from '../../services/study/lessonPack'
 import { useDocs } from '../../services/books/process'
 import { getState } from '../../store/store'
+import { openPage } from '../../store/viewer'
 import type { Focus, Notebook, StudyOutput } from '../../types'
 import { ToolsPanel } from './ToolsPanel'
 import type { ToolKind } from './ToolDialog'
@@ -30,6 +32,8 @@ const countOf = (p: LessonPack, t: PackTool) => (t === 'cards' ? p.cards.length 
 const MAIN: PackTool[] = ['explain', 'short', 'mindmap']
 
 interface Props {
+  /** يبدأ الدرس مع رفيق في المحادثة */
+  onTeach?: () => void
   notebook: Notebook
   focus?: Focus
   activeIds: string[]
@@ -40,72 +44,89 @@ interface Props {
   onShow?: (o: StudyOutput, prepared: string) => void
 }
 
-export function LessonStudio({ notebook, focus, activeIds, onPack, onTool, onOpen, onShow }: Props) {
+/** تطبيع البحث العربي: بلا تشكيل، والهمزات ألف، والتاء المربوطة هاء، والألف المقصورة ياء */
+const norm = (x: string) => x.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().trim()
+
+interface Item { key: string; label: string; group: string; icon: typeof FileText; n?: number; on: () => void; main?: boolean }
+
+export function LessonStudio({ notebook, focus, activeIds, onPack, onTool, onOpen, onShow, onTeach }: Props) {
   usePacks()
   const docs = useDocs()
+  const [q, setQ] = useState('')
   const unit = focus?.sectionId ? unitOf(docs[focus.bookId]?.sections ?? [], focus.sectionId) : null
   const ut = unit && focus ? unitTools(focus.bookId, unit) : null
   const show = (kind: string, title: string, data: StudyOutput['data']) => onShow?.({ id: `unit-${focus!.bookId}-${unit!.title}-${kind}`, notebookId: notebook.id, title, createdAt: Date.now(), data }, `من المحتوى الجاهز لـ${num(ut!.ready)} من ${num(ut!.total)} درساً في الوحدة، وكل جملة بمصدرها.`)
   const p = focus ? packOf(focus.bookId, focus.sectionId) : undefined
   const tools = p ? PACK_TOOLS.filter((t) => hasTool(p, t.id)) : []
   const modes = p ? modesOf(p).filter((m) => m !== 'mindmap' && m !== 'terms' && m !== 'mistakes') : []
-  const tool = (t: PackTool, label = PACK_TOOLS.find((x) => x.id === t)!.label, cls = 'tool') => {
-    const Icon = ICONS[t]
-    const n = p ? countOf(p, t) : 0
-    return (
-      <button key={t} className={cls} onClick={() => onPack(p!, t)}>
-        <Icon aria-hidden="true" />
-        <span>{label}</span>
-        {n > 0 && <small className="muted">{num(n)}</small>}
-      </button>
-    )
-  }
+  const it = (t: PackTool, group: string, label = PACK_TOOLS.find((x) => x.id === t)!.label, main = false): Item => ({ key: t, label, group, icon: ICONS[t], n: p ? countOf(p, t) : 0, on: () => onPack(p!, t), main })
+  // كل أدوات الدرس في قائمة واحدة مرتبة بالمجموعات، يُبحث فيها بالاسم أو المجموعة
+  const items: Item[] = p
+    ? [
+        ...MAIN.filter((t) => hasTool(p, t)).map((t) => it(t, 'الأساسيات', t === 'short' ? 'الملخص' : t === 'mindmap' ? 'الخريطة الذهنية' : 'شرح الدرس', true)),
+        ...modes.map((m: ModeView) => it(m, 'اشرحه بطريقة أخرى', modeLabel(m, p.subject))),
+        ...tools.filter((t) => t.group === 'read' && !MAIN.includes(t.id)).map((t) => it(t.id, 'اقرأ وراجع', t.id === 'terms' ? modeLabel('terms', p.subject) : t.id === 'mistakes' ? modeLabel('mistakes', p.subject) : t.label)),
+        ...tools.filter((t) => t.group === 'practice').map((t) => it(t.id, 'تدرّب')),
+        { key: 'pages', label: 'صفحات الكتاب', group: 'اقرأ وراجع', icon: BookOpenText, on: () => openPage({ bookId: p.bookId, page: p.from }) },
+        ...(ut && onShow
+          ? [
+              { key: 'u-sum', label: 'ملخص الوحدة', group: `الوحدة كلها: ${unit!.title}`, icon: FileText, n: ut.ready, on: () => show('summary', `ملخص الوحدة: ${unit!.title}`, ut.summary) },
+              { key: 'u-final', label: 'مراجعة الوحدة قبل الامتحان', group: `الوحدة كلها: ${unit!.title}`, icon: Moon, on: () => show('final', `مراجعة الوحدة قبل الامتحان: ${unit!.title}`, ut.final) },
+              { key: 'u-map', label: 'خريطة الوحدة', group: `الوحدة كلها: ${unit!.title}`, icon: Network, on: () => show('map', `خريطة الوحدة: ${unit!.title}`, ut.map) },
+            ]
+          : []),
+      ]
+    : []
+  const nq = norm(q)
+  const found = nq ? items.filter((x) => norm(`${x.label} ${x.group}`).includes(nq)) : items
+  const groups = [...new Set(found.map((x) => x.group))]
+  const btn = (x: Item) => (
+    <button key={x.key} className={x.main ? 'tool tool-main' : 'tool'} onClick={x.on}>
+      <x.icon aria-hidden="true" />
+      <span>{x.label}</span>
+      {x.n ? <small className="muted">{num(x.n)}</small> : null}
+    </button>
+  )
   return (
     <div className="ws-panel-body">
       {!focus ? (
-        <p className="hint">اختر درساً من المصادر لتظهر أدواته الجاهزة: الشرح والملخص والخريطة الذهنية وطرق الشرح الأخرى والبطاقات والاختبارات.</p>
+        <p className="hint">اختر درساً من «الدروس» لتظهر هنا كل أدواته الجاهزة: الشرح والملخص والخريطة الذهنية وكل طرق الشرح الأخرى والبطاقات والاختبارات.</p>
       ) : !p ? (
-        <p className="hint">لم يُجهَّز محتوى «{focus.title}» بعد. يمكنك أن تدرسه مع رفيق مباشرة، أو أن تنشئ أدواته بنفسك أدناه.</p>
+        <>
+          <p className="hint">لم يُجهَّز محتوى «{focus.title}» بعد. اسأل رفيق عنه مباشرة، أو أنشئ أدواته بنفسك أدناه.</p>
+          {onTeach && <button className="btn btn-gold studio-teach" onClick={onTeach}><GraduationCap aria-hidden="true" /> ادرس مع رفيق خطوة بخطوة</button>}
+        </>
       ) : (
         <>
-          <p className="ready-tag">
-            <Sparkles aria-hidden="true" /> {packLabel(p)}
-          </p>
-          <section aria-label="أساسيات الدرس">
-            <div className="tools tools-main">{MAIN.filter((t) => hasTool(p, t)).map((t) => tool(t, t === 'short' ? 'الملخص' : t === 'mindmap' ? 'الخريطة الذهنية' : 'شرح الدرس', 'tool tool-main'))}</div>
-          </section>
-          {modes.length > 0 && (
-            <section aria-label="اشرحه بطريقة أخرى" className="tools-modes">
-              <h3 className="ws-sub">اشرحه بطريقة أخرى</h3>
-              <div className="tools">{modes.map((m: ModeView) => tool(m, modeLabel(m, p.subject)))}</div>
+          <div className="studio-head">
+            <strong className="studio-title">{p.title}</strong>
+            <p className="ready-tag"><Sparkles aria-hidden="true" /> {packLabel(p)}</p>
+            {onTeach && <button className="btn btn-gold studio-teach" onClick={onTeach}><GraduationCap aria-hidden="true" /> ادرس مع رفيق خطوة بخطوة</button>}
+          </div>
+          <label className="studio-search">
+            <Search aria-hidden="true" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`ابحث في ${num(items.length)} أداة: مبسط، أمثلة، اختبار…`} aria-label="ابحث في أدوات الدرس" />
+            {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="مسح البحث"><X /></button>}
+          </label>
+          {found.length === 0 && <p className="hint">لا أداة باسم «{q}». جرّب كلمة أخرى، أو اسأل رفيق مباشرة.</p>}
+          {groups.map((g) => (
+            <section key={g} aria-label={g} className={g === 'اشرحه بطريقة أخرى' ? 'tools-modes' : undefined}>
+              {g !== 'الأساسيات' && <h3 className="ws-sub">{g}</h3>}
+              <div className={g === 'الأساسيات' ? 'tools tools-main' : 'tools'}>{found.filter((x) => x.group === g).map(btn)}</div>
             </section>
-          )}
-          <section aria-label="للقراءة والمراجعة">
-            <h3 className="ws-sub">اقرأ وراجع</h3>
-            <div className="tools">{tools.filter((t) => t.group === 'read' && !MAIN.includes(t.id)).map((t) => tool(t.id, t.id === 'terms' ? modeLabel('terms', p.subject) : t.label))}</div>
-          </section>
-          <section aria-label="للتدريب">
-            <h3 className="ws-sub">تدرّب</h3>
-            <div className="tools">{tools.filter((t) => t.group === 'practice').map((t) => tool(t.id))}</div>
-          </section>
-          {ut && onShow && (
-            <section aria-label="الوحدة كلها">
-              <h3 className="ws-sub">الوحدة كلها: {unit!.title}</h3>
-              <div className="tools">
-                <button className="tool" onClick={() => show('summary', `ملخص الوحدة: ${unit!.title}`, ut.summary)}><FileText aria-hidden="true" /><span>ملخص الوحدة</span><small className="muted">{num(ut.ready)} دروس</small></button>
-                <button className="tool" onClick={() => show('final', `مراجعة الوحدة قبل الامتحان: ${unit!.title}`, ut.final)}><Moon aria-hidden="true" /><span>مراجعة الوحدة قبل الامتحان</span></button>
-                <button className="tool" onClick={() => show('map', `خريطة الوحدة: ${unit!.title}`, ut.map)}><Network aria-hidden="true" /><span>خريطة الوحدة</span></button>
-              </div>
-            </section>
-          )}
-          {p.unseen.length > 0 && <p className="hint">لم يطّلع رفيق على الصفحات {p.unseen.map((x) => num(x)).join('، ')} عند التجهيز؛ راجعها في الكتاب.</p>}
+          ))}
+          {!q && p.unseen.length > 0 && <p className="hint">لم يطّلع رفيق على الصفحات {p.unseen.map((x) => num(x)).join('، ')} عند التجهيز؛ راجعها في الكتاب.</p>}
         </>
       )}
-      <details className="more-tools" open={!p}>
-        <summary>أنشئ بنفسك واحفظ</summary>
-        <ToolsPanel notebook={notebook} activeIds={activeIds} onTool={onTool} onOpen={onOpen} part="make" />
-      </details>
-      <ToolsPanel notebook={notebook} activeIds={activeIds} onTool={onTool} onOpen={onOpen} part="saved" />
+      {!q && (
+        <>
+          <details className="more-tools" open={!p}>
+            <summary>أنشئ بنفسك واحفظ</summary>
+            <ToolsPanel notebook={notebook} activeIds={activeIds} onTool={onTool} onOpen={onOpen} part="make" />
+          </details>
+          <ToolsPanel notebook={notebook} activeIds={activeIds} onTool={onTool} onOpen={onOpen} part="saved" />
+        </>
+      )}
     </div>
   )
 }

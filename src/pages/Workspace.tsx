@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
-import { BookMarked, GraduationCap, History, MessageSquarePlus, NotebookPen, PanelRightClose, PanelRightOpen, Pencil, Trash2, WandSparkles } from 'lucide-react'
+import { BookMarked, History, MessageSquarePlus, MessagesSquare, NotebookPen, PanelRightClose, PanelRightOpen, Pencil, Trash2, WandSparkles } from 'lucide-react'
+import { hasAsk, onAsk, queueAsk } from '../lib/study'
 import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { NotebookForm } from '../components/NotebookForm'
@@ -38,7 +39,10 @@ export default function Workspace({ id }: { id: string }) {
   const ai = useAI()
   const isWide = useWide()
   const [off, setOff] = useState<string[]>([])
-  const [tab, setTab] = useState<'lessons' | 'chat' | 'studio'>('chat')
+  /** الهاتف: «الدرس» (أدواته ودروسه) أو «اسأل رفيق». طلب منتظر من صفحة أخرى يفتح المحادثة */
+  const [tab, setTab] = useState<'lesson' | 'chat'>(() => (hasAsk(id) ? 'chat' : 'lesson'))
+  /** القائمة الجانبية: أدوات الدرس المفتوح (كل طرق الشرح والتدريب، مع بحث) أو شجرة الدروس */
+  const [sideTab, setSideTab] = useState<'tools' | 'lessons'>(() => (notebook?.focus ? 'tools' : 'lessons'))
   const [dialog, setDialog] = useState<'add' | 'edit' | 'history' | null>(null)
   const [outputId, setOutputId] = useState<string | null>(null)
   /** محتوى جاهز يُعرض دون حفظه في بيانات الطالب */
@@ -46,13 +50,12 @@ export default function Workspace({ id }: { id: string }) {
   const [tool, setTool] = useState<ToolKind | null>(null)
   /** مساحة «اشرحه بطريقة أخرى» والخرائط */
   const [modes, setModes] = useState<{ p: LessonPack; t?: ModeView } | null>(null)
-  /** أدوات الدرس على الشاشة العريضة: درج يُفتح عند الحاجة ويُغلق عند اختيار أداة (أداة واحدة في كل مرة) */
-  const [toolsOpen, setToolsOpen] = useState(false)
   /** إخفاء عمود المصادر مؤقتاً لتوسيع مساحة الدراسة (يُتذكر) */
   const [sideOff, setSideOff] = useState(() => { try { return localStorage.getItem('rafeeq-ws-side') === 'off' } catch { return false } })
   const toggleSide = () => setSideOff((v) => { try { localStorage.setItem('rafeeq-ws-side', v ? 'on' : 'off') } catch { /* بلا تخزين */ } return !v })
 
   const exists = !!notebook
+  useEffect(() => onAsk(() => { if (hasAsk(id)) setTab('chat') }), [id])
   useEffect(() => {
     if (exists) actions.touchNotebook(id)
     // محتوى الدروس الجاهز الأحدث من الخادم
@@ -88,7 +91,6 @@ export default function Workspace({ id }: { id: string }) {
 
   const addSource = () => setDialog('add')
   const openPack = (p: LessonPack, t: PackTool) => {
-    setToolsOpen(false)
     // الخرائط وطرق الشرح والقوانين والأخطاء الشائعة: في مساحة واحدة ينتقل الطالب فيها بين الطرق
     if ((MODE_TOOLS as PackTool[]).includes(t) || t === 'mindmap') return setModes({ p, t: t as ModeView })
     const { output, keep } = packOutput(notebook, p, t)
@@ -106,7 +108,7 @@ export default function Workspace({ id }: { id: string }) {
       onAdd={addSource}
       onPick={(f) => {
         actions.openLesson(notebook.id, f)
-        setTab('chat')
+        setSideTab('tools')
       }}
     />
   )
@@ -115,10 +117,14 @@ export default function Workspace({ id }: { id: string }) {
       notebook={notebook}
       focus={notebook.focus}
       activeIds={activeIds}
-      onTool={(t) => (setToolsOpen(false), setTool(t))}
-      onOpen={(o) => (setToolsOpen(false), setOutputId(o.id))}
-      onShow={(output, prepared) => (setToolsOpen(false), setShown({ output, prepared }))}
+      onTool={setTool}
+      onOpen={(o) => setOutputId(o.id)}
+      onShow={(output, prepared) => setShown({ output, prepared })}
       onPack={openPack}
+      onTeach={() => {
+        queueAsk(notebook.id, { text: 'ادرس معي هذا الدرس خطوة بخطوة', task: 'teach' })
+        setTab('chat')
+      }}
     />
   )
 
@@ -138,11 +144,6 @@ export default function Workspace({ id }: { id: string }) {
               {sideOff ? <PanelRightOpen /> : <PanelRightClose />}
             </button>
           )}
-          {isWide && (
-            <button className="btn btn-sm" aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}>
-              <WandSparkles aria-hidden="true" /> أدوات الدرس
-            </button>
-          )}
           <button className="icon-btn" onClick={() => setDialog('edit')} aria-label="تعديل الدفتر" title="تعديل الدفتر">
             <Pencil />
           </button>
@@ -157,35 +158,28 @@ export default function Workspace({ id }: { id: string }) {
 
       {!isWide && (
         <div className="ws-tabs segmented" role="tablist" aria-label="أقسام الدفتر">
-          <button role="tab" aria-selected={tab === 'lessons'} onClick={() => setTab('lessons')}>
-            <BookMarked aria-hidden="true" /> الدروس
+          <button role="tab" aria-selected={tab === 'lesson'} onClick={() => setTab('lesson')}>
+            <WandSparkles aria-hidden="true" /> الدرس وأدواته
           </button>
           <button role="tab" aria-selected={tab === 'chat'} onClick={() => setTab('chat')}>
-            <GraduationCap aria-hidden="true" /> ادرس مع رفيق
-          </button>
-          <button role="tab" aria-selected={tab === 'studio'} onClick={() => setTab('studio')}>
-            <WandSparkles aria-hidden="true" /> أدوات الدرس
+            <MessagesSquare aria-hidden="true" /> اسأل رفيق
           </button>
         </div>
       )}
-      {((isWide && !sideOff) || (!isWide && tab === 'lessons')) && (
-        <aside className="ws-side" aria-labelledby="src-h">
-          <h2 id="src-h">المصادر والدروس <span className="count">{num(books.length)}</span></h2>
-          {sources}
+      {((isWide && !sideOff) || (!isWide && tab === 'lesson')) && (
+        <aside className="ws-side ws-menu" aria-label="الدرس وأدواته">
+          <div className="side-tabs segmented" role="tablist" aria-label="القائمة">
+            <button role="tab" aria-selected={sideTab === 'tools'} onClick={() => setSideTab('tools')}>
+              <WandSparkles aria-hidden="true" /> أدوات الدرس
+            </button>
+            <button role="tab" aria-selected={sideTab === 'lessons'} onClick={() => setSideTab('lessons')}>
+              <BookMarked aria-hidden="true" /> الدروس <span className="count">{num(books.length)}</span>
+            </button>
+          </div>
+          {sideTab === 'tools' ? tools : sources}
         </aside>
       )}
-      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => (isWide ? setToolsOpen(true) : setTab('studio'))} onPack={openPack} onModes={(p) => setModes({ p })} />}
-      {!isWide && tab === 'studio' && (
-        <aside className="ws-side" aria-labelledby="tools-h">
-          <h2 id="tools-h">أدوات الدرس</h2>
-          {tools}
-        </aside>
-      )}
-      {isWide && toolsOpen && (
-        <Dialog variant="end" title="أدوات الدرس" onClose={() => setToolsOpen(false)}>
-          <div className="ws-side ws-drawer">{tools}</div>
-        </Dialog>
-      )}
+      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => { setSideTab('tools'); if (isWide) { if (sideOff) toggleSide() } else setTab('lesson') }} onPack={openPack} onModes={(p) => setModes({ p })} />}
 
       {dialog === 'add' && <AddSourceDialog notebook={notebook} onClose={() => setDialog(null)} />}
       {dialog === 'edit' && <NotebookForm notebook={notebook} onClose={() => setDialog(null)} />}

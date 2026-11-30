@@ -259,3 +259,24 @@ h1 { font-weight: 700; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) {
   body::before, body::after, .ask-orb, .page > *, .orb-steps-line [data-now='true'] .dot, .orb-spark .ln, .orb-meter i, .orb-steps-line::after { animation: none !important; }
 }
+
+/* ===== القائمة الجانبية للدرس: أدوات الدرس (كل طرق الشرح، مع بحث) والدروس ===== */
+.ws-menu { padding-top: 0.75rem; }
+.side-tabs { margin: 0 1rem 0.75rem; }
+.side-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.side-tabs button svg { width: 17px; height: 17px; }
+.side-tabs button[aria-selected='true'] { background: var(--surface); color: var(--brand-ink); box-shadow: var(--shadow); }
+.side-tabs .count { font-size: 0.75rem; color: var(--ink-3); }
+.studio-head { display: grid; gap: 0.5rem; margin-bottom: 0.25rem; }
+.studio-title { font-family: var(--f-head); font-size: 1.02rem; line-height: 1.5; }
+.studio-teach { width: 100%; justify-content: center; min-height: 44px; }
+.studio-search { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 0.4rem; margin: 0.5rem 0 0.75rem; padding: 0 0.4rem 0 0.75rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); box-shadow: 0 6px 14px -10px rgb(0 0 0 / 40%); }
+.studio-search:focus-within { border-color: var(--brand); outline: 2px solid color-mix(in srgb, var(--brand) 25%, transparent); }
+.studio-search > svg { width: 18px; height: 18px; color: var(--ink-3); flex: none; }
+.studio-search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--ink); padding: 0.6rem 0; outline: none; box-shadow: none; }
+.studio-search .icon-btn { width: 34px; height: 34px; min-height: 34px; }
+.ws-menu .ws-panel-body > section + section { margin-top: 0.9rem; }
+.ws-menu .tools-modes .tool { border-color: color-mix(in srgb, var(--gold) 28%, var(--line)); }
+.ws-menu .tools-modes .tool svg { color: var(--gold); }
+.ask-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
+.ask-starters .chip { min-height: 40px; cursor: pointer; }

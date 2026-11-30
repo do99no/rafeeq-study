@@ -15,14 +15,12 @@ import { toast } from '../../store/toast'
 import type { Book, Focus, Level, Message, Notebook, StudyOutput, Task } from '../../types'
 import { RichText } from '../RichText'
 import { activity, logEvent, setTask } from '../../services/server/tracker'
-import { openPage } from '../../store/viewer'
 import { EXAM_SOURCE, removedFromExam } from '../../data/syllabus'
 import { classify } from '../../services/study/intent'
 import { LessonPicker } from './LessonPicker'
 import { citeOf, hasTool, packOf, textWithCites, usePacks, type LessonPack, type PackTool } from '../../services/study/lessonPack'
 import { normalize } from '../../lib/arabic'
 import { PagesNote } from './PagesNote'
-import { LessonQuick } from './LessonQuick'
 
 const NONE: Message[] = []
 const plain = (t: string) => t.replace(/\*\*|`|#+ |^> ?/gm, '').replace(/\s?\[\d+\]/g, '')
@@ -399,7 +397,6 @@ export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutpu
           </select>
         </div>
       )}
-      {focus && pack && onPack && onModes && messages.length > 0 && <LessonQuick pack={pack} variant="bar" onPack={onPack} onModes={onModes} onTools={onTools} />}
       <div
         className="chat-scroll"
         ref={scroller}
@@ -421,7 +418,7 @@ export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutpu
               <p className="muted">
                 {!ready
                   ? books.length ? 'حدّد مصدراً مكتملاً، أو تابع حالة المعالجة في المكتبة.' : 'يشرح رفيق من الكتب التي تضيفها إلى هذا الدفتر.'
-                  : focus ? 'اختر كيف تريد أن تدرس هذا الدرس، أو اكتب طلبك بكلماتك.' : 'اختر الدرس الذي تذاكره، ثم اطلب شرحه أو اختبارك فيه. ويمكنك أيضاً أن تسأل مباشرة.'}
+                  : focus ? 'اسأل رفيق عن أي فكرة في الدرس، أو ادرسه معه خطوة بخطوة.' : 'اختر الدرس الذي تذاكره، ثم اطلب شرحه أو اختبارك فيه. ويمكنك أيضاً أن تسأل مباشرة.'}
               </p>
               {!books.length && (
                 <button className="btn btn-primary" onClick={onAddSource}>
@@ -448,9 +445,12 @@ export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutpu
                       <button className="btn btn-primary btn-lg" onClick={() => send({ text: 'ادرس معي هذا الدرس خطوة بخطوة', task: 'teach' })}>
                         <GraduationCap aria-hidden="true" /> ادرس مع رفيق
                       </button>
-                      {onPack && onModes ? (
-                        <LessonQuick pack={pack} variant="tiles" onPack={onPack} onModes={onModes} onTools={onTools} onPages={() => openPage({ bookId: focus.bookId, page: focus.from })} />
-                      ) : null}
+                      <div className="ask-starters">
+                        {['اشرح لي الفكرة الأساسية في الدرس', 'ما الذي يأتي عادةً في الامتحان من هذا الدرس؟', 'اختبرني بسؤالين سريعين'].map((t) => (
+                          <button key={t} className="chip" onClick={() => send({ text: t, task: 'answer' })}>{t}</button>
+                        ))}
+                      </div>
+                      {onTools && <button className="text-link" onClick={onTools}>كل طرق الشرح والأدوات في قائمة «أدوات الدرس»</button>}
                     </>
                   ) : (
                     <>
@@ -596,7 +596,7 @@ export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutpu
       </div>
 
       <div className="composer-wrap">
-        {ready && idle && focus && !openCheck && (
+        {ready && idle && focus && !openCheck && !pack && (
           <div className="lesson-actions" role="group" aria-label="ادرس هذا الدرس">
             {/* خيارات الدرس مطوية: لا تزاحم الشرح الجاري، وتظهر عند الطلب */}
             {!moreActs ? (
