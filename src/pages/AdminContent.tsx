@@ -139,6 +139,15 @@ export function AdminContent() {
     }
   }
   const missing = (b: Book) => b.lessons.filter((s) => !complete(info(b.item.id, s.id)))
+  /** الحصة اليومية محدودة: المادة الأقل جاهزية أولاً، كي لا تبقى مادة بلا محتوى لأن كتب غيرها تسبقها */
+  const byNeed = (list: Book[]) => {
+    const ratio = (subject: string) => {
+      const bs = list.filter((x) => x.item.subject === subject)
+      const all = bs.reduce((n, x) => n + x.lessons.length, 0)
+      return all ? bs.reduce((n, x) => n + x.lessons.length - missing(x).length, 0) / all : 1
+    }
+    return [...list].sort((a, b) => ratio(a.item.subject) - ratio(b.item.subject))
+  }
   const status = async (b: string, s: string, st: 'ai' | 'reviewed' | 'hidden') => {
     await setPackStatus(b, s, st).catch(() => toast('تعذّر الحفظ.'))
     await loadIndex()
@@ -175,7 +184,7 @@ export function AdminContent() {
           {job ? (
             <button className="btn" onClick={() => ctrl.current?.abort()}><Square aria-hidden="true" /> إيقاف</button>
           ) : (
-            <button className="btn btn-primary" disabled={readyN === total} onClick={() => void run(books.map((b) => ({ book: b, lessons: missing(b) })))}>
+            <button className="btn btn-primary" disabled={readyN === total} onClick={() => void run(byNeed(books).map((b) => ({ book: b, lessons: missing(b) })))}>
               <Play aria-hidden="true" /> جهّز كل الناقص ({num(total - readyN)})
             </button>
           )}
