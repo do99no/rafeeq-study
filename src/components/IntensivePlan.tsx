@@ -17,6 +17,13 @@ const hours = (m: number) => {
   return h ? `${num(h)} س${r ? ` و${num(r)} د` : ''}` : `${num(r)} د`
 }
 
+/** يفتح مهمة من الخطة: الدرس في مساحته، أو المراجعة، أو الامتحانات */
+export function openSession(s: Session) {
+  if (s.kind === 'lesson' && s.bookId) startStudy(s.bookId, { bookId: s.bookId, from: s.from!, to: s.to!, title: s.title.replace(/ \(الجزء .*\)$/, ''), sectionId: s.sectionId })
+  else if (s.kind === 'review' || s.kind === 'terms') go('/review')
+  else go('/exams')
+}
+
 /** خطة إنهاء المنهج قبل الموعد: مساحة واحدة هادئة؛ مهمة اليوم الحالية بارزة، والتفاصيل عند الطلب */
 export function IntensivePlan() {
   const { plan, preparing, todaySessions, checked, doneKeys } = useIntensive()
@@ -37,11 +44,7 @@ export function IntensivePlan() {
   const doneMin = todaySessions.filter(isDone).reduce((n, s) => n + s.minutes, 0)
   const targetMin = todaySessions.reduce((n, s) => n + s.minutes, 0)
   const studiedMs = todayActiveMs()
-  const open = (s: Session) => {
-    if (s.kind === 'lesson' && s.bookId) startStudy(s.bookId, { bookId: s.bookId, from: s.from!, to: s.to!, title: s.title.replace(/ \(الجزء .*\)$/, ''), sectionId: s.sectionId })
-    else if (s.kind === 'review' || s.kind === 'terms') go('/review')
-    else go('/exams')
-  }
+  const open = openSession
   const atRisk = plan.phase === 'learn' && (!plan.feasible || plan.behindMin > 30)
   const behindSubjects = plan.subjects.filter((x) => x.behind)
   const doneSubjects = plan.subjects.filter((x) => x.remainingMin === 0).length

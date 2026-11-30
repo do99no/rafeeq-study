@@ -1,4 +1,4 @@
-import { ArrowLeft, GraduationCap, Layers, PlayCircle, Target } from 'lucide-react'
+import { ArrowLeft, Layers, Target } from 'lucide-react'
 import { needsPlacement, usePlacement } from '../services/study/placement'
 import { useSubjectProgress } from '../services/study/progressData'
 import { nudges } from '../lib/progress'
@@ -14,6 +14,8 @@ import { useData, useStore } from '../store/store'
 import { PlanCard } from '../components/PlanCard'
 import { Ring, SubjectIcon } from '../components/SubjectVisual'
 import { IntensivePlan } from '../components/IntensivePlan'
+import { OrbitHero, WeekStats } from '../components/OrbitHome'
+import { TARGET } from '../services/study/intensiveData'
 
 export function Home() {
   const data = useData()
@@ -34,18 +36,24 @@ export function Home() {
   const adminPlan = usePlan()
   const { progress, ready } = useSubjectProgress()
   // تذكير أو اثنان فقط، عند الحاجة
-  const examDate = adminPlan?.plan?.examDate || data.settings.examDate
+  const examDate = adminPlan?.plan?.examDate || data.settings.examDate || data.settings.intensive?.exam || TARGET.exam
+  const examDays = examDate ? Math.ceil((Date.parse(examDate + 'T00:00:00') - Date.now()) / 86_400_000) : null
   const notes = nudges(progress, { dueCards: due, ready: ready.size ? ready : undefined, num, examAt: examDate ? Date.parse(examDate + 'T00:00:00') : undefined }).filter((n) => n.kind !== 'review').slice(0, 2)
 
   return (
     <div className="page home">
       <header className="page-head">
         <div className="home-greet">
+          <p className="orb-eyebrow">{new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1>
-            {hour < 12 ? 'صباح الخير' : 'مساء الخير'}، {name}
+            {hour < 5 ? 'سهرة موفقة' : hour < 12 ? 'صباح الخير' : 'مساء الخير'}، {name}
           </h1>
-          <p>{new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
+        {examDays !== null && examDays > 0 && (
+          <span className="exam-pill" title={`الامتحانات ${new Date(examDate + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}`}>
+            باقٍ <b>{num(examDays)}</b> يوماً على الامتحانات
+          </span>
+        )}
       </header>
 
       {needsPlacement(placement) ? (
@@ -57,16 +65,12 @@ export function Home() {
           </span>
           <ArrowLeft aria-hidden="true" />
         </Link>
-      ) : last[0] ? (
-        <button className="hero-action" onClick={() => startStudy(last[0].bookId, { bookId: last[0].bookId, from: last[0].from, to: last[0].to, title: last[0].title })}>
-          <PlayCircle aria-hidden="true" />
-          <span className="grow">
-            <strong>تابع الدراسة: {last[0].title}</strong>
-            <small>{books.find((b) => b.id === last[0].bookId)?.title}{last[0].taught ? `، الخطوة ${num(last[0].taught.k)} من ${num(last[0].taught.n)}` : ''}</small>
-          </span>
-          <ArrowLeft aria-hidden="true" />
-        </button>
-      ) : null}
+      ) : (
+        <>
+          <OrbitHero last={last[0]} />
+          <WeekStats studied={Object.values(studied)} due={due} />
+        </>
+      )}
       {notes.length > 0 && !needsPlacement(placement) && (
         <ul className="nudges nudges-home">
           {notes.map((n, i) => (
@@ -81,16 +85,6 @@ export function Home() {
         <IntensivePlan />
       </div>
       <aside className="home-side">
-      {due > 0 && (
-        <Link to="/review" className="due-card">
-          <span className="due-icon" aria-hidden="true"><GraduationCap /></span>
-          <span className="grow">
-            <strong>مراجعة اليوم</strong>
-            <small>{num(due)} بطاقة مستحقة · خمس دقائق تكفي</small>
-          </span>
-          <ArrowLeft aria-hidden="true" />
-        </Link>
-      )}
       <section aria-labelledby="subj-h">
         <div className="section-head">
           <h2 id="subj-h">موادي</h2>

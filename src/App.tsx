@@ -18,6 +18,7 @@ import { ReadAloudBar } from './components/ReadAloudBar'
 import { SelectionSpeak } from './components/SelectionSpeak'
 import { needsPlacement, refreshPlacement } from './services/study/placement'
 import { go } from './router'
+import { AskOrb, FocusPill } from './components/AskOrb'
 
 const Notebooks = lazy(() => import('./pages/Notebooks'))
 const Workspace = lazy(() => import('./pages/Workspace'))
@@ -41,7 +42,7 @@ function useDisplaySettings() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'auto' && mq.matches)
       root.dataset.theme = dark ? 'dark' : 'light'
-      document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1c1922' : '#faf6ee')
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0e0c1b' : '#f3f1fb')
     }
     apply()
     mq.addEventListener('change', apply)
@@ -147,6 +148,9 @@ function StudentApp() {
           <PageViewer key={`${viewer.bookId}:${viewer.page}`} target={viewer} />
         </Suspense>
       )}
+      {/* مساحة المادة فيها المحادثة نفسها، والقارئ يأخذ الشاشة كلها */}
+      {!notebookId && !viewer && path !== '/placement' && <AskOrb />}
+      {!viewer && <FocusPill />}
       <Toast />
     </>
   )
