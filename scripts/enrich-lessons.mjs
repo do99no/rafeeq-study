@@ -172,6 +172,11 @@ function finish(p, text, model) {
     const concept = cleanNode(j.concept, ns)
     if (concept?.children?.length >= 3) modes.concept = concept
     if (!modes.zero || !modes.simple || !modes.detailed) return { error: 'incomplete' }
+    // تحقق قبل النشر: كلمة لاتينية ملتصقة بحروف عربية (عطب توليد مثل «التماocken») يُرفض الناتج كله ويُعاد لاحقاً
+    if (p.subject !== 'اللغة الإنجليزية') {
+      const bad = Object.entries(modes).find(([k, v]) => typeof v === 'string' && /[ء-ي][A-Za-z]{3,}|[A-Za-z]{3,}[ء-ي]/.test(v.replace(/`[^`]*`/g, '')) && k !== 'model')
+      if (bad) return { error: `garbled (${bad[0]})` }
+    }
     return { modes: { ...modes, model, at: Date.now() } }
   } catch {
     try { fs.mkdirSync('books-work/enrich-fail', { recursive: true }); fs.writeFileSync(`books-work/enrich-fail/${p.bookId}-${p.sectionId}.txt`, text) } catch {}
