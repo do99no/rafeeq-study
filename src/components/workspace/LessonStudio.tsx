@@ -1,4 +1,4 @@
-import { Shuffle, BookOpenCheck, CircleHelp, ClipboardList, FileText, Layers, ListChecks, Moon, Network, Sparkles, Target, TriangleAlert, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, GitBranch, ListOrdered, Footprints, Lightbulb, Microscope, Sprout, Columns2, Workflow, Shuffle, BookOpenCheck, CircleHelp, ClipboardList, FileText, Layers, ListChecks, Moon, Network, Sparkles, Target, TriangleAlert, Zap, type LucideIcon } from 'lucide-react'
 import { num } from '../../lib/format'
 import { hasTool, PACK_TOOLS, packOf, toolData, unitOf, unitTools, usePacks, type LessonPack, type PackTool } from '../../services/study/lessonPack'
 import { useDocs } from '../../services/books/process'
@@ -10,6 +10,7 @@ import type { ToolKind } from './ToolDialog'
 const ICONS: Record<PackTool, LucideIcon> = {
   explain: BookOpenCheck, full: FileText, short: Zap, final: Moon, guide: ClipboardList, terms: Target, points: Sparkles, mistakes: TriangleAlert,
   mindmap: Network, match: Shuffle, qa: CircleHelp, cards: Layers, 'quiz-easy': ListChecks, 'quiz-medium': ListChecks, 'quiz-hard': ListChecks, worksheet: ClipboardList,
+  zero: Sprout, simple: Lightbulb, detailed: Microscope, solve: Footprints, examples: ListOrdered, compare: Columns2, cause: ArrowLeftRight, sequence: Workflow, concept: GitBranch,
 }
 
 export const packLabel = (p: LessonPack) => (p.status === 'reviewed' ? 'محتوى جاهز راجعه المسؤول' : 'محتوى جاهز أعدّه رفيق من صفحات الكتاب، ولم يراجعه معلم')
@@ -74,6 +75,24 @@ export function LessonStudio({ notebook, focus, activeIds, onPack, onTool, onOpe
               </div>
             </section>
           ))}
+          {tools.some((t) => t.group === 'more') && (
+            <details className="tools-more">
+              <summary>اشرحه بطريقة أخرى ({num(tools.filter((t) => t.group === 'more').length)})</summary>
+              <div className="tools">
+                {tools.filter((t) => t.group === 'more').map((t) => {
+                  const Icon = ICONS[t.id]
+                  const n = t.id === 'cards' ? p.cards.length : t.id.startsWith('quiz') ? p.quiz.filter((q) => q.level === t.id.slice(5)).length : t.id === 'worksheet' ? p.worksheet.length : t.id === 'qa' ? p.qa.length : 0
+                  return (
+                    <button key={t.id} className="tool" onClick={() => onPack(p, t.id)}>
+                      <Icon aria-hidden="true" />
+                      <span>{t.label}</span>
+                      {n > 0 && <small className="muted">{num(n)}</small>}
+                    </button>
+                  )
+                })}
+              </div>
+            </details>
+          )}
           {ut && onShow && (
             <section aria-label="الوحدة كلها">
               <h3 className="ws-sub">الوحدة كلها: {unit!.title}</h3>

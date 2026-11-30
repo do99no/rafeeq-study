@@ -76,7 +76,19 @@ const PACK_TEXT: Partial<Record<Task, (p: LessonPack, t: string) => string>> = {
   points: (p) => (p.points.length ? `### أهم ما تحفظه\n${p.points.map((x) => `- ${x}`).join('\n')}` : ''),
   mistakes: (p) => (p.mistakes.length ? `> نصائح من رفيق مبنية على محتوى الكتاب، وليست أسئلة امتحان.\n\n${p.mistakes.map((x) => `- **الخطأ:** ${x.mistake}\n  **الصواب:** ${x.fix}${x.n ? ` [${x.n}]` : ''}`).join('\n')}` : ''),
   terms: (p) => p.terms.map((x) => `- **${x.term}:** ${x.def}${x.n ? ` [${x.n}]` : ''}`).join('\n'),
+  examples: (p) => p.modes?.examples ?? '',
+  compare: (p) => p.modes?.compare ?? '',
+  steps: (p) => p.modes?.solve ?? '',
 }
+
+/** طلب شرح بطريقة محددة يُجاب من طرق الشرح المحفوظة إن وُجدت (بلا ذكاء اصطناعي) */
+const MODE_ASK: [RegExp, 'zero' | 'simple' | 'detailed' | 'cause' | 'sequence'][] = [
+  [/من الصفر|من البدايه|لا اعرف شيئا/, 'zero'],
+  [/مبسط|ببساطه|بسط|ابسط|بطريقه سهله/, 'simple'],
+  [/تفصيل|بالتفصيل|متعمق|اعمق/, 'detailed'],
+  [/سبب|نتيجه|لماذا يحدث/, 'cause'],
+  [/تسلسل|ترتيب|مراحل/, 'sequence'],
+]
 
 export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutput, onTools, onPack }: Props) {
   usePacks()
@@ -206,7 +218,11 @@ export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutpu
     // الطلب الحر غير الشرح (سؤال، مثال، مقارنة…) يذهب إلى المدرّس المباشر
     if (!a.task && task !== 'explain' && task !== 'teach') return false
     let m: Omit<Message, 'id' | 'role' | 'createdAt'> | undefined
-    if ((task === 'teach' || task === 'explain') && p.steps.length) {
+    const mode = !a.task && (task === 'teach' || task === 'explain') ? MODE_ASK.find(([re]) => re.test(normalize(a.text)))?.[1] : undefined
+    const modeText = mode ? p.modes?.[mode] : undefined
+    if (modeText) {
+      m = { task: 'explain', mode: 'ai', provider: 'محتوى جاهز', ...textWithCites(p, modeText) }
+    } else if ((task === 'teach' || task === 'explain') && p.steps.length) {
       const k = Math.min(Math.max(1, a.part ?? 1), p.steps.length)
       m = stepMessage(p, k)
       actions.recordStudy({ bookId: f.bookId, title: f.title, from: f.from, to: f.to, notebookId: notebook.id, taught: m.part, ...(k === p.steps.length ? { explained: Date.now() } : {}) })

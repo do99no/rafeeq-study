@@ -1,3 +1,4 @@
+import { SUBJECTS } from '../study/prompts'
 import { useSyncExternalStore } from 'react'
 import { load, save } from '../storage/local'
 import { readSse } from './sse'
@@ -103,13 +104,24 @@ async function call(path: string, body: unknown, signal: AbortSignal): Promise<R
   return res
 }
 
+/**
+ * مجال الطلب من إرشاد المادة في تعليمات النظام: «science» للرياضيات والفيزياء والكيمياء والعلوم الهندسية وحدها،
+ * فيجوز للخادم عند نفاد حصة Gemini أن يجيب بالاحتياطي المعتمد لهذه المواد فقط.
+ */
+function domainOf(messages: ChatMsg[]): 'science' | undefined {
+  const sys = messages.filter((m) => m.role === 'system').map((m) => m.content).join(String.fromCharCode(10))
+  const sci = ['الرياضيات', 'الفيزياء', 'الكيمياء', 'العلوم الهندسية'].some((x) => sys.includes(SUBJECTS[x]))
+  const other = ['الأحياء', 'اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية'].some((x) => sys.includes(SUBJECTS[x]))
+  return sci && !other ? 'science' : undefined
+}
+
 /** المجموعة المشتركة: الخادم يختار المزود، ويخبر باسمه وهل قرأ الصور */
 const lastMeta = new WeakMap<Provider, { name?: string; images?: boolean }>()
 function viaWorker(info: ProviderInfo): Provider {
   const p: Provider = {
     info,
     async *chat(messages, { maxTokens, signal }) {
-      const res = await call('/chat', { provider: info.id, messages, maxTokens }, signal)
+      const res = await call('/chat', { provider: info.id, messages, maxTokens, domain: domainOf(messages) }, signal)
       const name = res.headers.get('x-rafeeq-provider')
       lastMeta.set(p, { name: name ? decodeURIComponent(name) : undefined, images: res.headers.has('x-rafeeq-images') ? res.headers.get('x-rafeeq-images') === '1' : undefined })
       yield* readSse(res)

@@ -56,7 +56,7 @@ export async function syncEnvKeys(DB, env) {
   for (const r of rows) if (!present.includes(r.id)) await run(DB, "UPDATE ai_keys SET status = 'missing' WHERE id = ?", r.id)
 }
 
-async function secretOf(row, env) {
+export async function secretOf(row, env) {
   if (row.source === 'env') return env[row.env_name] ?? null
   return row.enc ? open(row.enc, row.id, env) : null
 }

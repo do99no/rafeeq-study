@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { BookOpen, Eye, EyeOff, LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
+import { Logo } from '../components/Logo'
+import { Eye, EyeOff, LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
 import { login, ServerError, setupAdmin, refreshStatus, type Status } from '../services/server/account'
 import { num } from '../lib/format'
 
@@ -59,9 +60,7 @@ export function Login({ status, onDone }: { status: Status; onDone: () => void }
     <div className="login">
       <div className="login-card">
         <div className="login-brand">
-          <span className="brand-mark" aria-hidden="true">
-            <BookOpen />
-          </span>
+          <Logo className="brand-logo" size={60} />
           <h1>رفيق</h1>
           <p className="muted">مساعدك الدراسي للشهادة السودانية</p>
         </div>
@@ -134,9 +133,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
     <div className="login">
       <form className="login-card form" onSubmit={submit}>
         <div className="login-brand">
-          <span className="brand-mark" aria-hidden="true">
-            <ShieldCheck />
-          </span>
+          <Logo className="brand-logo" size={60} />
           <h1>إعداد رفيق</h1>
           <p className="muted">إنشاء حساب المسؤول مرة واحدة. بعدها تحدد كلمتي مرور محمد وأمنة من لوحة المتابعة.</p>
         </div>

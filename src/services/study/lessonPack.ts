@@ -58,6 +58,20 @@ export interface PackNode {
   n?: number
   children?: PackNode[]
 }
+export interface PackModes {
+  zero?: string
+  simple?: string
+  detailed?: string
+  examples?: string
+  compare?: string
+  cause?: string
+  sequence?: string
+  solve?: string
+  /** خريطة مفاهيم: كل فرع يبدأ بالعلاقة، مثل «يؤدي إلى: …» */
+  concept?: PackNode
+  model?: string
+  at?: number
+}
 export interface LessonPack {
   v: 1
   bookId: string
@@ -85,6 +99,11 @@ export interface LessonPack {
   cards: { front: string; back: string; type: CardType; n: number; flag?: string }[]
   quiz: PackQuestion[]
   worksheet: { type: QuestionType; q: string; answer: string; n: number; flag?: string }[]
+  /**
+   * طرق شرح إضافية محفوظة مسبقاً (تُضاف بعد الحزمة الأساسية، ولا تُعد شرطاً لاكتمالها):
+   * من الصفر، ومبسط، وتفصيلي، وأمثلة إضافية، ومقارنة، وسبب ونتيجة، وتسلسل، وخطوات حل المسائل، وخريطة مفاهيم بعلاقاتها.
+   */
+  modes?: PackModes
   review?: PackReview
   /** حالة المراجعة كما يحددها المسؤول */
   status?: 'ai' | 'reviewed' | 'hidden'
@@ -207,8 +226,9 @@ export function textWithCites(p: LessonPack, text: string): { text: string; cita
 }
 const ref = (n?: number) => (n ? ` [${n}]` : '')
 
-export type PackTool = 'match' | 'explain' | 'full' | 'short' | 'final' | 'guide' | 'terms' | 'points' | 'mistakes' | 'qa' | 'mindmap' | 'cards' | 'quiz-easy' | 'quiz-medium' | 'quiz-hard' | 'worksheet'
-export const PACK_TOOLS: { id: PackTool; label: string; group: 'read' | 'practice' }[] = [
+export type ModeTool = 'zero' | 'simple' | 'detailed' | 'solve' | 'examples' | 'compare' | 'cause' | 'sequence' | 'concept'
+export type PackTool = ModeTool | 'match' | 'explain' | 'full' | 'short' | 'final' | 'guide' | 'terms' | 'points' | 'mistakes' | 'qa' | 'mindmap' | 'cards' | 'quiz-easy' | 'quiz-medium' | 'quiz-hard' | 'worksheet'
+export const PACK_TOOLS: { id: PackTool; label: string; group: 'read' | 'practice' | 'more' }[] = [
   { id: 'explain', label: 'شرح الدرس كاملاً', group: 'read' },
   { id: 'full', label: 'ملخص شامل', group: 'read' },
   { id: 'short', label: 'ملخص سريع', group: 'read' },
@@ -225,7 +245,17 @@ export const PACK_TOOLS: { id: PackTool; label: string; group: 'read' | 'practic
   { id: 'quiz-medium', label: 'اختبار متوسط', group: 'practice' },
   { id: 'quiz-hard', label: 'اختبار صعب', group: 'practice' },
   { id: 'worksheet', label: 'ورقة عمل', group: 'practice' },
+  { id: 'zero', label: 'شرح من الصفر', group: 'more' },
+  { id: 'simple', label: 'شرح مبسط', group: 'more' },
+  { id: 'detailed', label: 'شرح تفصيلي', group: 'more' },
+  { id: 'solve', label: 'خطوات حل المسائل', group: 'more' },
+  { id: 'examples', label: 'أمثلة إضافية', group: 'more' },
+  { id: 'compare', label: 'مقارنات', group: 'more' },
+  { id: 'cause', label: 'السبب والنتيجة', group: 'more' },
+  { id: 'sequence', label: 'التسلسل والعلاقات', group: 'more' },
+  { id: 'concept', label: 'خريطة المفاهيم', group: 'more' },
 ]
+export const MODE_TOOLS: ModeTool[] = ['zero', 'simple', 'detailed', 'solve', 'examples', 'compare', 'cause', 'sequence', 'concept']
 
 /** هل في الحزمة محتوى لهذه الأداة */
 export function hasTool(p: LessonPack, t: PackTool) {
@@ -241,6 +271,8 @@ export function hasTool(p: LessonPack, t: PackTool) {
     case 'cards': return p.cards.length > 0
     case 'match': return p.cards.length >= 4
     case 'worksheet': return p.worksheet.length > 0
+    case 'concept': return !!p.modes?.concept?.children?.length
+    case 'zero': case 'simple': case 'detailed': case 'solve': case 'examples': case 'compare': case 'cause': case 'sequence': return (p.modes?.[t]?.trim().length ?? 0) > 40
     default: return p.quiz.some((q) => q.level === t.slice(5))
   }
 }
@@ -261,6 +293,11 @@ export function toolData(p: LessonPack, t: PackTool): OutputData {
     case 'points': return text(`### أهم ما تحفظه\n${p.points.map((x) => `- ${x}`).join('\n')}`)
     case 'mistakes': return text(`> نصائح من رفيق مبنية على محتوى الكتاب، وليست أسئلة امتحان.\n\n${p.mistakes.map((x) => `- **الخطأ:** ${x.mistake}\n  **الصواب:** ${x.fix}${ref(x.n)}`).join('\n')}`)
     case 'qa': return text(p.qa.map((x, i) => `**${i + 1}. ${x.q}**\n${x.a}${ref(x.n)}`).join('\n\n'))
+    case 'concept': {
+      const walk = (x: PackNode): MindNode => ({ label: x.label, ...(citeOf(p, x.n) ? { cite: citeOf(p, x.n) } : {}), ...(x.children?.length ? { children: x.children.map(walk) } : {}) })
+      return { kind: 'mindmap', root: { ...walk(p.modes!.concept!), label: p.title } }
+    }
+    case 'zero': case 'simple': case 'detailed': case 'solve': case 'examples': case 'compare': case 'cause': case 'sequence': return text(p.modes![t]!)
     case 'mindmap': {
       const walk = (x: PackNode): MindNode => ({ label: x.label, ...(citeOf(p, x.n) ? { cite: citeOf(p, x.n) } : {}), ...(x.children?.length ? { children: x.children.map(walk) } : {}) })
       return { kind: 'mindmap', root: { ...walk(p.mindmap ?? { label: p.title }), label: p.title } }

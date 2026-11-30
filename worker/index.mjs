@@ -10,6 +10,8 @@ import { PROVIDERS, isConfigured, modelOf } from './providers.mjs'
 import { upstream } from './upstream.mjs'
 import { poolChat, poolEmbed, poolInfo } from './keys.mjs'
 import * as aiadmin from './aiadmin.mjs'
+import * as aieval from './aieval.mjs'
+import { FALLBACK_MODEL, FALLBACK_NAME, fallbackAllowed, fallbackChat } from './fallback.mjs'
 export { classify } from './upstream.mjs'
 import * as track from './track.mjs'
 import * as lessons from './lessons.mjs'
@@ -63,12 +65,24 @@ async function pooledChat(b, env, signal, ctx) {
   const ok = Array.isArray(b.messages) && b.messages.length > 0 && b.messages.length <= 40 && b.messages.every((m) => ['system', 'user', 'assistant'].includes(m?.role) && isText(m.content, 120_000) && Array.isArray(imgs(m)) && imgs(m).every((u) => typeof u === 'string' && u.length <= 1_500_000 && IMAGE.test(u)))
   // تجهيز الدروس (المسؤول) يقرأ صفحات الدرس كلها تقريباً
   if (!ok || b.messages.reduce((n, m) => n + imgs(m).length, 0) > (ctx.role === 'admin' ? 16 : MAX_IMAGES)) throw new HttpError(400, 'bad_request')
-  const r = await poolChat(b, env, ctx, ctx.who, signal, (model, vision, extra) => ({
+  const hasImages = b.messages.some((m) => imgs(m).length)
+  // اختبار الاحتياطي (للمسؤول فقط): يتخطى المجموعة كأن حصتها نفدت
+  const forced = ctx.role === 'admin' && b.testFallback === true
+  let r
+  try {
+    if (forced) throw new HttpError(503, 'quota', { pool: true })
+    r = await poolChat(b, env, ctx, ctx.who, signal, (model, vision, extra) => ({
     // نماذج Gemini الحديثة «تفكّر» قبل الرد ويُحتسب تفكيرها من الحد: 1500 على الأقل كي لا يُبتر الرد
     model, stream: true, temperature: 0.2, max_tokens: Math.min(Math.max(Number(b.maxTokens) || 4000, 1500), ctx.role === 'admin' ? 32000 : 16000), ...(extra ?? {}),
     // المزود الذي لا يقرأ الصور يتلقى النص وحده
     messages: vision ? wire(b.messages) : b.messages.map((m) => ({ role: m.role, content: m.content })),
   }))
+  } catch (e) {
+    // نفدت حصة المجموعة (Gemini) في طلب رياضيات أو علوم: الاحتياطي المعتمد
+    if (!(e instanceof HttpError) || e.body?.code !== 'quota' || !fallbackAllowed(b, env, ctx, hasImages)) throw e
+    const f = await fallbackChat(b, env, ctx, signal)
+    return new Response(f.body, { headers: { ...SSE, 'x-rafeeq-model': encodeURIComponent(FALLBACK_MODEL), 'x-rafeeq-provider': encodeURIComponent(FALLBACK_NAME), 'x-rafeeq-images': '0' } })
+  }
   return new Response(r.stream, { headers: { ...SSE, 'x-rafeeq-model': encodeURIComponent(r.model), 'x-rafeeq-provider': encodeURIComponent(PROVIDERS[r.provider].name), 'x-rafeeq-images': r.vision ? '1' : '0' } })
 }
 
@@ -169,6 +183,7 @@ async function accounts(request, env, url) {
   if (m === 'GET' && p === '/admin/events') return J(await admin.timeline(request, env, url))
   if (m === 'POST' && p === '/admin/password') return J(await auth.adminSetPassword(await jsonBody(request), env, request))
   if (m === 'GET' && p === '/admin/ai') return J(await aiadmin.overview(request, env))
+  if (m === 'POST' && p === '/admin/ai/eval') return J(await aieval.evaluate(request, env, await jsonBody(request, 80_000)))
   if (m === 'POST' && p === '/admin/ai/keys') return J(await aiadmin.addKey(request, env, await jsonBody(request)))
   const ak = p.match(/^\/admin\/ai\/keys\/([^/]+?)(\/test)?$/)
   if (ak && m === 'POST' && ak[2]) return J(await aiadmin.test(request, env, decodeURIComponent(ak[1])))

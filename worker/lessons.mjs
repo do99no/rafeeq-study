@@ -9,7 +9,7 @@ import { excludedOf, heldFor, holdKey } from './placement.mjs'
 
 const ID = /^[A-Za-z0-9_-]{1,80}$/
 const STATUS = ['ai', 'reviewed', 'hidden']
-const PARTS = ['steps', 'summary', 'guide', 'terms', 'laws', 'points', 'mistakes', 'mindmap', 'qa', 'cards', 'quiz', 'worksheet']
+const PARTS = ['steps', 'summary', 'guide', 'terms', 'laws', 'points', 'mistakes', 'mindmap', 'qa', 'cards', 'quiz', 'worksheet', 'modes']
 export const MAX_PACK = 400_000
 
 async function need(env) {

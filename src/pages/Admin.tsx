@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowRight, BookOpen, BookOpenCheck, CalendarDays, ChartNoAxesColumn, ClipboardList, History, KeyRound, LoaderCircle, LogOut, RefreshCw, ShieldCheck, TriangleAlert, UserRound, Users, Zap } from 'lucide-react'
+import { Logo } from '../components/Logo'
+import { ArrowRight, BookOpen, BookOpenCheck, CalendarDays, ChartNoAxesColumn, ClipboardList, History, KeyRound, LoaderCircle, LogOut, RefreshCw, TriangleAlert, UserRound, Users, Zap } from 'lucide-react'
 import { DailyBars, dur, SplitBars, Trend } from '../components/admin/Charts'
 import { num } from '../lib/format'
 import { go, Link } from '../router'
@@ -829,9 +830,7 @@ export default function AdminApp({ path }: { path: string }) {
     <div className="admin-shell">
       <header className="admin-top">
         <Link to="/admin" className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <ShieldCheck />
-          </span>
+          <Logo className="brand-logo" size={40} />
           <span className="brand-text">
             <strong>رفيق</strong>
             <small>لوحة المسؤول</small>

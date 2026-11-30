@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BookOpen, ChartNoAxesColumn, FileCheck, Cloud, CloudOff, GraduationCap, House, Library, LogOut, Menu, NotebookTabs, RefreshCw, Settings, Timer, Users } from 'lucide-react'
+import { ChartNoAxesColumn, FileCheck, Cloud, CloudOff, GraduationCap, House, Library, LogOut, Menu, NotebookTabs, RefreshCw, Settings, Timer, Users } from 'lucide-react'
 import { useAccount } from '../services/server/account'
 import { signOut } from '../services/server/session'
 import { useSync } from '../services/server/sync'
@@ -7,6 +7,7 @@ import { useTracker } from '../services/server/tracker'
 import { Link } from '../router'
 import { actions, useStore } from '../store/store'
 import { Dialog } from './Dialog'
+import { Logo } from './Logo'
 
 const NAV = [
   { to: '/', label: 'الرئيسية', icon: House },
@@ -21,9 +22,7 @@ const NAV = [
 function Brand() {
   return (
     <Link to="/" className="brand" aria-label="رفيق، الصفحة الرئيسية">
-      <span className="brand-mark" aria-hidden="true">
-        <BookOpen />
-      </span>
+      <Logo className="brand-logo" size={40} />
       <span className="brand-text">
         <strong>رفيق</strong>
         <small>مساعدك الدراسي</small>
