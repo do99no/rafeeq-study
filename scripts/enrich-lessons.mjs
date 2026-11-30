@@ -152,6 +152,9 @@ for (const b of books) {
     ordered.push({ book: b, p })
   }
 }
+// الدروس التي شرحها المحفوظ قصير أولاً (طرقها الإضافية تكمل عمقها)
+const words = (p) => p.steps.map((s) => s.text).join(' ').split(/\s+/).length
+ordered.sort((a, b) => words(a.p) - words(b.p))
 say(`${KIND}: ${ordered.length} lessons without modes`)
 for (const { book, p } of ordered) {
   if (done >= LIMIT) break

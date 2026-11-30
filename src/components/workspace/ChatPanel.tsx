@@ -19,7 +19,7 @@ import { openPage } from '../../store/viewer'
 import { EXAM_SOURCE, removedFromExam } from '../../data/syllabus'
 import { classify } from '../../services/study/intent'
 import { LessonPicker } from './LessonPicker'
-import { citeOf, packOf, textWithCites, usePacks, type LessonPack, type PackTool } from '../../services/study/lessonPack'
+import { citeOf, hasTool, packOf, textWithCites, usePacks, type LessonPack, type PackTool } from '../../services/study/lessonPack'
 import { normalize } from '../../lib/arabic'
 import { PagesNote } from './PagesNote'
 import { LessonQuick } from './LessonQuick'
@@ -217,6 +217,18 @@ export function ChatPanel({ notebook, books, activeIds, onAddSource, onOpenOutpu
     const f = nb.focus && activeIds.includes(nb.focus.bookId) ? nb.focus : undefined
     const p = f ? packOf(f.bookId, f.sectionId) : undefined
     if (!f || !p) return false
+    // «ارسم خريطة ذهنية» أو «اشرحه بطريقة أخرى»: تُفتح الخريطة المرئية أو مساحة الطرق المحفوظة مباشرة
+    const q = normalize(a.text)
+    const wantMap = !a.task && /خريطه|خرائط|مخطط/.test(q) && !/خريطه الوحده/.test(q)
+    const wantModes = !a.task && /بطريقه (?:اخري|مختلفه)|طرق (?:الشرح|اخري)/.test(q)
+    if ((wantMap || wantModes) && onPack && onModes) {
+      const t = /مفاهيم|علاقات/.test(q) && hasTool(p, 'concept') ? 'concept' : 'mindmap'
+      if (wantMap && hasTool(p, t)) onPack(p, t)
+      else if (wantModes) onModes(p)
+      else return false
+      actions.addMessage(chatId, { id: uid(), role: 'assistant', createdAt: Date.now(), task: 'explain', mode: 'ai', provider: 'محتوى جاهز', text: wantMap ? `فتحتُ لك ${t === 'concept' ? 'خريطة المفاهيم' : 'الخريطة الذهنية'} المرئية لدرس «${p.title}». يمكنك تكبيرها وتحريكها وفتح فروعها، وكل فرع مرتبط بصفحته في الكتاب.` : `فتحتُ لك طرق شرح «${p.title}» المحفوظة: من الصفر، ومبسط، وتفصيلي، وخطوة بخطوة، وأمثلة، ومقارنات، وخرائط. اختر منها ما يناسبك.`, citations: [] })
+      return true
+    }
     const task = a.task ?? classify(a.text)
     // الطلب الحر غير الشرح (سؤال، مثال، مقارنة…) يذهب إلى المدرّس المباشر
     if (!a.task && task !== 'explain' && task !== 'teach') return false
