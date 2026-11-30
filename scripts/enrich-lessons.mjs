@@ -117,14 +117,40 @@ function clean(text, ns) {
 }
 const cleanNode = (x, ns, depth = 0) => (x && typeof x.label === 'string' && depth < 4 ? { label: x.label.slice(0, 160), ...(ns.has(Number(x.n)) ? { n: Number(x.n) } : {}), ...(Array.isArray(x.children) && x.children.length ? { children: x.children.slice(0, 9).map((c) => cleanNode(c, ns, depth + 1)).filter(Boolean) } : {}) } : null)
 
+// VIA=openrouter:<model>: النموذج المجاني مباشرة من هذا الجهاز (المفتاح من worker/.dev.vars، لا يُطبع ولا يُرفع)
+const OR_MODEL = /^openrouter:(.+:free)$/.exec(process.env.VIA ?? '')?.[1]
+const OR_KEY = OR_MODEL ? readFileSync('worker/.dev.vars', 'utf8').split(/\r?\n/).find((l) => l.startsWith('OPENROUTER_API_KEY='))?.slice(19).replace(/^["']|["']$/g, '') : undefined
+if (OR_MODEL && !OR_KEY) throw new Error('OPENROUTER_API_KEY missing')
+async function openrouter(messages) {
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + OR_KEY, 'content-type': 'application/json', 'x-title': 'Rafeeq' },
+    // نماذج مجانية فقط، ولا يُوجَّه الطلب إلى مشغّل يحتفظ بالمدخلات أو يدرّب عليها
+    body: JSON.stringify({ model: OR_MODEL, messages, temperature: 0.2, max_tokens: 9000, provider: { data_collection: 'deny' } }),
+  })
+  const j = await r.json().catch(() => ({}))
+  if (r.status === 429 || r.status === 402) return { error: 'quota', status: r.status }
+  if (!r.ok) return { error: `http ${r.status} ${String(j?.error?.message ?? '').slice(0, 80)}`, status: r.status }
+  return { text: j.choices?.[0]?.message?.content ?? '', model: 'openrouter:' + (j.model ?? OR_MODEL) }
+}
+
 async function generate(p) {
   const science = SCI.includes(p.subject)
+  if (OR_MODEL) {
+    const o = await openrouter([{ role: 'system', content: SYSTEM(p.subject) }, { role: 'user', content: `${lessonInput(p)}\n\n---\n${ASK(p.subject, p.title)}` }])
+    if (o.error) return o
+    return finish(p, o.text, o.model)
+  }
   const body = { provider: 'auto', maxTokens: 9000, ...(science ? { domain: 'science', ...(process.env.VIA === 'gemini' ? { mainOnly: true } : { testFallback: true }) } : {}), messages: [{ role: 'system', content: SYSTEM(p.subject) }, { role: 'user', content: `${lessonInput(p)}\n\n---\n${ASK(p.subject, p.title)}` }] }
   const r = await req('/chat', { tok, method: 'POST', body })
   const raw = await r.text()
   if (r.status !== 200) return { error: (() => { try { return JSON.parse(raw).code } catch { return `http ${r.status}` } })(), status: r.status }
   const text = raw.split('\n').filter((l) => l.startsWith('data: ') && !l.includes('[DONE]')).map((l) => { try { return JSON.parse(l.slice(6)).choices?.[0]?.delta?.content ?? '' } catch { return '' } }).join('')
   const model = decodeURIComponent(r.headers.get('x-rafeeq-model') ?? '')
+  return finish(p, text, model)
+}
+
+function finish(p, text, model) {
   try {
     const j = parseJson(text)
     const ns = new Set((p.cites ?? []).map((c) => c.n))
@@ -160,11 +186,22 @@ for (const b of books) {
 const words = (p) => p.steps.map((s) => s.text).join(' ').split(/\s+/).length
 ordered.sort((a, b) => words(a.p) - words(b.p))
 say(`${KIND}: ${ordered.length} lessons without modes`)
+// ONLY: دروس محددة بعناوينها (مفصولة بـ |). DRY=<مجلد>: يُحفظ الناتج هناك للمراجعة ولا يُنشر
+const ONLY = process.env.ONLY ? process.env.ONLY.split('|') : null
+const DRY = process.env.DRY
 for (const { book, p } of ordered) {
   if (done >= LIMIT) break
+  if (ONLY && !ONLY.some((t) => p.title.includes(t))) continue
   const g = await generate(p).catch((e) => ({ error: 'network: ' + String(e?.code ?? e?.message ?? e).slice(0, 40) }))
   if (g.error === 'quota') { say(`quota reached, stopping safely after ${done}`); break }
   if (g.error) { say(`skip «${p.title}» (${p.subject}): ${g.error}`); continue }
+  if (DRY) {
+    fs.mkdirSync(DRY, { recursive: true })
+    fs.writeFileSync(`${DRY}/${p.sectionId}-${p.title.slice(0, 40).replace(/[\\/:*?"<>|]/g, '_')}.json`, JSON.stringify({ subject: p.subject, title: p.title, model: g.modes.model, modes: g.modes }, null, 1))
+    done++
+    say(`dry «${p.title}» via ${g.modes.model}`)
+    continue
+  }
   // أحدث نسخة من الحزمة قبل الحفظ مباشرة: لا يُمحى تعديل جرى أثناء التوليد (تصحيح بند، أو تجهيز جديد)
   const fresh = ((await (await req('/lessons/' + book, { tok })).json()).lessons ?? []).find((x) => x.sectionId === p.sectionId)
   if (!fresh || fresh.status !== 'ai' || fresh.modes?.zero) { say(`skip «${p.title}»: changed meanwhile`); continue }
