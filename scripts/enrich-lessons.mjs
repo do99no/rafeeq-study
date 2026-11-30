@@ -109,7 +109,11 @@ function parseJson(t) {
 }
 /** تنظيف: أرقام مقاطع غير موجودة تُحذف، وأي «ص 12» من عند النموذج يُحذف */
 function clean(text, ns) {
-  return String(text ?? '').replace(/\\(?:Rightarrow|implies)/g, '⇒').replace(/\\(?:Leftrightarrow|iff)/g, '⇔').replace(/\\([a-zA-Z]+)/g, '$1').replace(/\[(\d+)\]/g, (m, n) => (ns.has(Number(n)) ? m : '')).replace(/\(?\s*(?:ص|صفحة)\s*[\d٠-٩]+\s*\)?/g, '').trim()
+  return String(text ?? '')
+    // «رفيق» اسم المدرّس: لا يُخاطَب به الطالب (يحدث رغم التعليمات أحياناً)
+    .replace(/(?:أهلاً|أهلا|مرحباً|مرحبا)\s+(?:بك\s+)?يا\s+رفيق[.!،:]?\s*/g, '')
+    .replace(/[،,]?\s*يا\s+رفيق(?=[\s.!،؟?:])/g, '')
+    .replace(/\\(?:Rightarrow|implies)/g, '⇒').replace(/\\(?:Leftrightarrow|iff)/g, '⇔').replace(/\\([a-zA-Z]+)/g, '$1').replace(/\[(\d+)\]/g, (m, n) => (ns.has(Number(n)) ? m : '')).replace(/\(?\s*(?:ص|صفحة)\s*[\d٠-٩]+\s*\)?/g, '').trim()
 }
 const cleanNode = (x, ns, depth = 0) => (x && typeof x.label === 'string' && depth < 4 ? { label: x.label.slice(0, 160), ...(ns.has(Number(x.n)) ? { n: Number(x.n) } : {}), ...(Array.isArray(x.children) && x.children.length ? { children: x.children.slice(0, 9).map((c) => cleanNode(c, ns, depth + 1)).filter(Boolean) } : {}) } : null)
 
