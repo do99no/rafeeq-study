@@ -121,14 +121,24 @@ const cleanNode = (x, ns, depth = 0) => (x && typeof x.label === 'string' && dep
 const OR_MODEL = /^openrouter:(.+:free)$/.exec(process.env.VIA ?? '')?.[1]
 const OR_KEY = OR_MODEL ? readFileSync('worker/.dev.vars', 'utf8').split(/\r?\n/).find((l) => l.startsWith('OPENROUTER_API_KEY='))?.slice(19).replace(/^["']|["']$/g, '') : undefined
 if (OR_MODEL && !OR_KEY) throw new Error('OPENROUTER_API_KEY missing')
-async function openrouter(messages) {
+async function openrouter(messages, attempt = 0) {
+  const o = await openrouterOnce(messages)
+  // ازدحام مؤقت عند المشغّل المجاني (ليس حدّنا اليومي): انتظار متدرج ثم إعادة المحاولة
+  if (o.busy && attempt < 6) {
+    await new Promise((res) => setTimeout(res, 20000 * (attempt + 1)))
+    return openrouter(messages, attempt + 1)
+  }
+  return o
+}
+async function openrouterOnce(messages) {
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: { authorization: 'Bearer ' + OR_KEY, 'content-type': 'application/json', 'x-title': 'Rafeeq' },
     // نماذج مجانية فقط، ولا يُوجَّه الطلب إلى مشغّل يحتفظ بالمدخلات أو يدرّب عليها
-    body: JSON.stringify({ model: OR_MODEL, messages, temperature: 0.2, max_tokens: 9000, provider: { data_collection: 'deny' } }),
+    body: JSON.stringify({ model: OR_MODEL, messages, temperature: 0.2, max_tokens: 16000, reasoning: { effort: 'medium' }, provider: { data_collection: 'deny' } }),
   })
   const j = await r.json().catch(() => ({}))
+  if (r.status === 429 && /temporarily rate-limited|upstream/i.test(JSON.stringify(j))) return { error: 'quota', busy: true, status: 429 }
   if (r.status === 429 || r.status === 402) return { error: 'quota', status: r.status }
   if (!r.ok) return { error: `http ${r.status} ${String(j?.error?.message ?? '').slice(0, 80)}`, status: r.status }
   return { text: j.choices?.[0]?.message?.content ?? '', model: 'openrouter:' + (j.model ?? OR_MODEL) }
