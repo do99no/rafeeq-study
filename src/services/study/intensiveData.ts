@@ -29,6 +29,8 @@ export function useIntensive(): { plan: IntensivePlan | null; preparing: boolean
   const saved = data.settings.intensive
   const student = currentUser()?.role === 'student'
 
+  // كل كتب المنهج مفهرسة على الجهاز: قبلها تكون الأرقام جزئية (ولا يُحفظ خط الأساس)
+  const indexed = data.books.length > 0 && data.books.every((b) => !b.subject || (docs[b.id]?.sections?.length ?? 0) > 0)
   const plan = useMemo(() => {
     if (!progress.length) return null
     const known = placement?.results.length ? lessonStates(placement.results) : undefined
@@ -53,9 +55,9 @@ export function useIntensive(): { plan: IntensivePlan | null; preparing: boolean
 
   // خط الأساس يوم البدء الفعلي: بعد فهرسة كل الكتب كي يمثل المنهج كاملاً
   useEffect(() => {
-    if (!student || !plan || saved || setup.phase !== 'done') return
+    if (!student || !plan || saved || setup.phase !== 'done' || !indexed) return
     actions.setSettings({ intensive: { start: later(plan.today, TARGET.start), finish: TARGET.finish, exam: TARGET.exam, baselineMin: plan.remainingMin } })
-  }, [student, plan, saved, setup.phase])
+  }, [student, plan, saved, setup.phase, indexed])
   // مهام اليوم مثبتة مرة في اليوم
   useEffect(() => {
     if (!student || !plan || !saved || saved.today?.date === plan.today) return
@@ -76,7 +78,7 @@ export function useIntensive(): { plan: IntensivePlan | null; preparing: boolean
     }
     return done
   }, [todaySessions, progress])
-  return { plan, preparing: setup.phase !== 'done' && setup.phase !== 'error', todaySessions: todaySessions as Session[], checked: saved?.today?.checked ?? [], doneKeys }
+  return { plan, preparing: (setup.phase !== 'done' && setup.phase !== 'error') || !indexed, todaySessions: todaySessions as Session[], checked: saved?.today?.checked ?? [], doneKeys }
 }
 
 export function toggleChecked(key: string) {
