@@ -171,3 +171,4 @@
 /* حل تدريبي ينتظر التحقق */
 .btn[data-ai-state='pending'] { border-style: dashed; }
 .ai-summary { margin: 4px 0 8px; }
+.ws-head .ptr-compact { flex-basis: 100%; margin: 6px 0 0; font-size: 0.86rem; }

@@ -9,7 +9,7 @@ import { NotebookForm } from '../components/NotebookForm'
 import { ChatPanel } from '../components/workspace/ChatPanel'
 import { AddSourceDialog } from '../components/workspace/SourcesPanel'
 import { LessonTree } from '../components/workspace/LessonTree'
-import { LessonStudio, packLabel, packOutput } from '../components/workspace/LessonStudio'
+import { LessonStudio, PagesToRead, packLabel, packOutput } from '../components/workspace/LessonStudio'
 import type { ToolKind } from '../components/workspace/ToolDialog'
 import { ago, num } from '../lib/format'
 import { useAI } from '../services/ai/manager'
@@ -242,6 +242,7 @@ export default function Workspace({ id }: { id: string }) {
             </button>
           </div>
         )}
+        {focusPack && focusPack.unseen.length > 0 && <PagesToRead p={focusPack} compact />}
       </header>
 
       {!isWide && (

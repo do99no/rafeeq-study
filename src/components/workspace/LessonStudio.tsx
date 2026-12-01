@@ -83,11 +83,11 @@ export function LessonStudio({ notebook, focus, activeIds, onRun, onTool, onOpen
 }
 
 /** تعليمات واضحة للطالب: صفحات الدرس التي لم تدخل في الشرح الجاهز (لم تُقرأ بوضوح)، مع فتحها مباشرة في الكتاب */
-function PagesToRead({ p }: { p: LessonPack }) {
-  const added = (p.supplement ?? []).flatMap((x) => x.pages).filter((x) => !p.unseen.includes(x))
+export function PagesToRead({ p, compact }: { p: LessonPack; compact?: boolean }) {
+  const added = compact ? [] : (p.supplement ?? []).flatMap((x) => x.pages).filter((x) => !p.unseen.includes(x))
   if (!p.unseen.length && !added.length) return null
   return (
-    <div className="hint pages-to-read" data-testid="pages-to-read">
+    <div className={compact ? "hint pages-to-read ptr-compact" : "hint pages-to-read"} data-testid={compact ? "pages-to-read-head" : "pages-to-read"}>
       {p.unseen.length > 0 && (
         <p>
           <strong>اقرأ من الكتاب بنفسك:</strong> {p.unseen.length === 1 ? 'الصفحة' : 'الصفحات'} {p.unseen.map((x) => num(x)).join('، ')} من هذا الدرس لم يقرأها رفيق بوضوح (صفحات ممسوحة)، فلم تدخل في الشرح والاختبارات الجاهزة. اقرأها في الكتاب ثم اسأل المدرس الذكي عما لم تفهمه.

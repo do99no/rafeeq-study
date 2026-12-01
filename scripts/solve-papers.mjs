@@ -228,9 +228,18 @@ let solved = 0
 let verified = 0
 async function verifyPending() {
   for (const p of TARGETS) {
-    const sol = readSol(p.id)
-    if (!sol || sol.verified || !SCI.has(p.subject) || !sol.questions) continue
+    let sol = readSol(p.id)
+    if (!sol || sol.verified || !SCI.has(p.subject)) continue
     if (cfDead && orDead && dead.size >= KEYS.length * MODELS.length) break
+    // حل قديم بلا قسم أسئلة: نص الأسئلة يُستخرج من الحل نفسه (مهمة نقل نصي لا حل)، ثم يحلها المتحقق دون أن يرى الإجابات
+    if (!sol.questions && CF_OK.has(p.subject)) {
+      const ask = 'انقل من هذا الحل نص أسئلة الورقة وحدها بترتيبها وترقيمها كما وردت (مع المعطيات والخيارات)، واحذف كل إجابة وحل وتعليل وناتج. لا تضف شيئاً. أعد النص فقط.'
+      const x = (await cloudflare(ask, sol.md)) ?? (await ernie(ask, sol.md))
+      if (!x || x.text.length < 200) { say('verify pending', p.id, '(تعذر استخراج نص الأسئلة)'); continue }
+      sol = { ...sol, questions: x.text.trim(), questionsFrom: 'solution-text' }
+      writeSol(sol)
+    }
+    if (!sol.questions) continue
     if (await verify(p, sol)) verified++
     else say('verify pending', p.id, '(لا متحقق متاح الآن)')
   }
