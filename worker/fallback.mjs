@@ -56,6 +56,7 @@ export async function fallbackChat(b, env, ctx, signal) {
   } catch (e) {
     await log(false)
     const m = String(e?.message ?? e)
+    console.log('workers-ai error:', m.slice(0, 300))
     // الحصة اليومية المجانية (Neurons): تُرفض حتى منتصف الليل UTC، بلا فوترة
     if (/4006|neuron|daily free allocation|quota|limit/i.test(m)) throw new HttpError(503, 'quota', { retryAfter: secondsToUtcMidnight(), pool: true })
     throw new HttpError(502, 'server')
