@@ -8,6 +8,8 @@ import { notebookFor } from '../lib/study'
 import { go, Link } from '../router'
 import { Crumbs } from '../components/Crumbs'
 import { useScope } from '../lib/subjectScope'
+import { PapersSection } from '../components/exams/PapersSection'
+import { usePapers, type ExamPaper } from '../services/study/examPapers'
 import { useDocs } from '../services/books/process'
 import { buildExam, coverage, EXAM_SOURCES, EXTERNAL_PAPERS, externalExam, GUIDE_2025, lessonOf, type ExamSource } from '../services/study/exams'
 import { LEVEL_ASK, makeQuiz, QUESTION_TYPES, StudyError } from '../services/study/generate'
@@ -47,9 +49,17 @@ function ExamsTab({ run }: { run: (o: QuizOutput) => void }) {
       setBusy('')
     }
   }
+  const hosted = usePapers()
+  const solvePaper = (p: ExamPaper, questions: QuizQuestion[]) => {
+    // الدفتر: دفتر المادة (لا دفتر جديد للورقة)
+    const home = (scope?.bookIds ?? []).find((id) => data.books.some((b) => b.id === id)) ?? data.books.find((b) => b.subject === p.subject)?.id
+    if (!home) return toast('افتح المادة أولاً.')
+    run(save(p.title, home, questions, { mode: 'exam', sourceId: 'paper:' + p.id, subject: p.subject, minutes: 180, estimated: true }))
+  }
   const attempts = (id: string) => data.attempts.filter((a) => data.outputs.some((o) => o.id === a.outputId && isQuiz(o) && o.data.meta?.sourceId === id))
   return (
     <>
+      <PapersSection subject={scope?.subject} onSolve={solvePaper} />
       <p className="insight">
         <TriangleAlert aria-hidden="true" /> امتحانات الشهادة المتوفرة: امتحان أبريل 2020 لست مواد، منشوراً على موقع حكومي سوداني، ويُفتح من مصدره. لا نموذج إجابة رسمياً منشوراً لأي سنة، ولا امتحانات سنوات أخرى من مصدر رسمي. باقي المصادر نماذج وأسئلة بنمط الشهادة من الكتب، وكل منها موسوم بمصدره.
       </p>
@@ -82,9 +92,9 @@ function ExamsTab({ run }: { run: (o: QuizOutput) => void }) {
           </table>
         </div>
       </section>
-      <h3 className="mini-h">امتحانات سابقة من مصدر حكومي</h3>
+      {EXTERNAL_PAPERS.filter(mine).some((x) => !hosted?.some((p) => p.id === x.id)) && <h3 className="mini-h">امتحانات سابقة من مصدر حكومي (تُفتح من مصدرها)</h3>}
       <div className="admin-grid">
-        {EXTERNAL_PAPERS.filter(mine).map((x) => (
+        {EXTERNAL_PAPERS.filter(mine).filter((x) => !hosted?.some((p) => p.id === x.id)).map((x) => (
           <article key={x.id} className="panel exam-source">
             <h3 className="mini-h">{x.title}</h3>
             <p className={x.kind === 'past' ? 'pill ok' : 'pill'}>{x.kind === 'past' ? 'امتحان شهادة' : 'امتحان تجريبي'} · {x.issuer}</p>
@@ -633,14 +643,14 @@ function AssessTab({ run }: { run: (o: QuizOutput) => void }) {
 
 const TABS = [
   { id: 'assess', label: 'التقييمات', icon: Target },
-  { id: 'exams', label: 'امتحانات الشهادة', icon: Archive },
+  { id: 'exams', label: 'امتحانات الشهادة والتدريب', icon: Archive },
   { id: 'sheets', label: 'أوراق العمل', icon: ClipboardList },
   { id: 'bank', label: 'بنك الأسئلة', icon: Database },
 ] as const
 
 export default function Exams({ tab: t0 }: { tab?: string }) {
   const scope = useScope()
-  const tab = TABS.find((t) => t.id === t0)?.id ?? 'assess'
+  const tab = TABS.find((t) => t.id === t0)?.id ?? (scope ? 'exams' : 'assess')
   const setTab = (id: string) => go(`${scope?.base ?? '/exams'}/${id}`)
   const [running, setRunning] = useState<QuizOutput | null>(null)
   return (

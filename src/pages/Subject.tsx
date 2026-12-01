@@ -29,7 +29,7 @@ const TABS: { id: SubjectSection; label: string; icon: LucideIcon }[] = [
   { id: 'lesson', label: 'الدرس', icon: WandSparkles },
   { id: 'books', label: 'الكتب', icon: BookOpenText },
   { id: 'review', label: 'المراجعة', icon: Layers },
-  { id: 'exams', label: 'الاختبارات', icon: FileCheck },
+  { id: 'exams', label: 'الامتحانات والتدريب', icon: FileCheck },
   { id: 'progress', label: 'التقدم', icon: ChartNoAxesColumn },
 ]
 

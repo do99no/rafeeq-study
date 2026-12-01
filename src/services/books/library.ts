@@ -46,6 +46,15 @@ async function unseal(code: string, buf: ArrayBuffer) {
   }
 }
 
+/** ملف مشفر بمفتاح المكتبة نفسه من مسار على الموقع (مثل أوراق الامتحانات في exams/) */
+export async function fetchSealed(path: string): Promise<ArrayBuffer> {
+  const code = savedCode()
+  if (!code) throw new Error('code')
+  const res = await fetch(new URL(path, document.baseURI).href)
+  if (!res.ok) throw new Error('network')
+  return unseal(code, await res.arrayBuffer())
+}
+
 /** none: لا مكتبة منشورة، code: رمز غير صحيح، network: تعذر التنزيل */
 export async function openLibrary(code: string): Promise<LibraryItem[]> {
   await getKey(code)

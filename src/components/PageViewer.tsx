@@ -9,6 +9,7 @@ import { scopeChunks, textSearch } from '../services/rag/search'
 import { PASSAGE_ACTIONS, type PassageAction } from '../services/study/prompts'
 import { focusOf, queueAsk, startStudy } from '../lib/study'
 import { lessonPath } from '../lib/routes'
+import { paperOf } from '../services/study/examPapers'
 import { go } from '../router'
 import type { Task } from '../types'
 import type { Hit } from '../services/rag/types'
@@ -78,8 +79,8 @@ export default function PageViewer({ target }: { target: ViewerTarget }) {
         // الكتاب منزّل بفهرسه فقط: يُجلب ملفه الأصلي من المكتبة مرة واحدة
         if (!blob) {
           setFetching(true)
-          const { ensurePdf } = await import('../services/books/library')
-          if (await ensurePdf(bookId)) blob = await getPdf(bookId, getState().activeId)
+          const ok = bookId.startsWith('ex-') ? await (await import('../services/study/examPapers')).ensurePaperPdf(bookId) : await (await import('../services/books/library')).ensurePdf(bookId)
+          if (ok) blob = await getPdf(bookId, getState().activeId)
           if (!dead) setFetching(false)
         }
         if (dead) return
@@ -356,7 +357,7 @@ export default function PageViewer({ target }: { target: ViewerTarget }) {
   const notes = !!(target.quote && page === target.page) || errata.length > 0
 
   return (
-    <Dialog variant="reader" title={book?.title ?? 'الكتاب'} onClose={() => openPage(null)}>
+    <Dialog variant="reader" title={book?.title ?? paperOf(bookId)?.title ?? 'الكتاب'} onClose={() => openPage(null)}>
       <div className="reader" ref={root} data-panel={panel || undefined}>
         <div className="reader-bar" role="toolbar" aria-label="أدوات القراءة">
           <div className="rb-group">

@@ -30,7 +30,7 @@ export const REVIEW_KINDS = [
 ] as const
 export const EXAM_TABS = [
   { id: 'assess', label: 'التقييمات', icon: Target },
-  { id: 'exams', label: 'امتحانات الشهادة', icon: Archive },
+  { id: 'exams', label: 'امتحانات الشهادة والتدريب', icon: Archive },
   { id: 'sheets', label: 'أوراق العمل', icon: ClipboardList },
   { id: 'bank', label: 'بنك الأسئلة', icon: Database },
 ] as const

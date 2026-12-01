@@ -147,3 +147,15 @@
 .act-cols { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .act-list, .act-audit { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: 0.2rem; font-size: 0.88rem; }
 .privacy-note { font-size: 0.78rem; line-height: 1.6; }
+
+/* أوراق امتحانات الشهادة والتدريب */
+.papers { display: grid; gap: 0.6rem; }
+.papers-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.5rem; }
+.papers-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.paper { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; padding: 0.85rem 1rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.paper .grow { display: grid; gap: 0.25rem; min-width: 14rem; }
+.paper .pill { width: fit-content; display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.76rem; }
+.paper .pill svg { width: 14px; height: 14px; }
+.paper-ok { background: var(--teal-soft); color: var(--teal); }
+.paper-warn { background: var(--gold-soft); color: var(--gold-ink); }
+.paper-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
