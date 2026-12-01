@@ -6,6 +6,7 @@ import { ago, num } from '../lib/format'
 import { outputDetail, outputMeta } from '../lib/outputs'
 import { go, Link } from '../router'
 import { Crumbs } from '../components/Crumbs'
+import { useScope } from '../lib/subjectScope'
 import { actions, useData } from '../store/store'
 import type { OutputKind, StudyOutput } from '../types'
 
@@ -22,9 +23,12 @@ const TABS: { kind: OutputKind; label: string; empty: string }[] = [
 const ACTION: Record<OutputKind, string> = { cards: 'ابدأ المراجعة', summary: 'اقرأ الملخص', quiz: 'ابدأ الاختبار', mindmap: 'افتح الخريطة', note: 'افتح الملاحظة', compare: 'اقرأ المقارنة' }
 
 export default function Review({ kind: k0 }: { kind?: string }) {
-  const { outputs, attempts, notebooks } = useData()
+  const { outputs: all, attempts, notebooks } = useData()
+  const scope = useScope()
+  // في مساحة مادة: مراجعة هذه المادة وحدها
+  const outputs = scope ? all.filter((o) => o.notebookId === scope.notebookId) : all
   const kind: OutputKind = (TABS.find((t) => t.kind === k0)?.kind ?? 'cards')
-  const setKind = (k: OutputKind) => go(`/review/${k}`)
+  const setKind = (k: OutputKind) => go(`${scope?.base ?? '/review'}/${k}`)
   const [openId, setOpenId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<StudyOutput | null>(null)
 
@@ -33,11 +37,13 @@ export default function Review({ kind: k0 }: { kind?: string }) {
   const open = outputs.find((o) => o.id === openId)
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <Crumbs items={[{ label: 'المراجعة والبطاقات', to: '/review' }, { label: tab.label }]} />
-        <h1>المراجعة والبطاقات</h1>
-      </header>
+    <div className={scope ? 'subject-section' : 'page'}>
+      {!scope && (
+        <header className="page-head">
+          <Crumbs items={[{ label: 'المراجعة العامة', to: '/review' }, { label: tab.label }]} />
+          <h1>المراجعة العامة (كل المواد)</h1>
+        </header>
+      )}
       <div className="chips tabs" role="tablist" aria-label="أنواع المراجعة">
         {TABS.map((t) => (
           <button key={t.kind} className="chip" role="tab" aria-selected={kind === t.kind} aria-pressed={kind === t.kind} onClick={() => setKind(t.kind)}>

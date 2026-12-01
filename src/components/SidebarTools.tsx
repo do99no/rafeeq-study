@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { GraduationCap, Search, Sparkles, X } from 'lucide-react'
-import { normAr, queueAction, toolItems, type LessonAction } from '../lib/lessonActions'
+import { Search, Sparkles, X } from 'lucide-react'
+import { queueAction, toolItems, type LessonAction } from '../lib/lessonActions'
+import { ToolGroups } from './workspace/ToolGroups'
 import { num } from '../lib/format'
 import { go } from '../router'
+import { inLesson, lessonPath, parseNotebook, subjectPath } from '../lib/routes'
 import { useDocs } from '../services/books/process'
 import { packOf, syncPacks, unitOf, unitTools, usePacks } from '../services/study/lessonPack'
 import { useData } from '../store/store'
@@ -17,7 +19,7 @@ export function SidebarTools({ path, onDone }: { path: string; onDone?: () => vo
   const docs = useDocs()
   const { notebooks } = useData()
   const [q, setQ] = useState('')
-  const here = path.match(/^\/notebooks\/(.+)$/)?.[1]
+  const here = parseNotebook(path)?.id
   const nb = here ? notebooks.find((n) => n.id === here) : [...notebooks].filter((n) => n.focus).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)[0]
   const f = nb?.focus
   const p = f ? packOf(f.bookId, f.sectionId) : undefined
@@ -29,14 +31,12 @@ export function SidebarTools({ path, onDone }: { path: string; onDone?: () => vo
   const unit = f?.sectionId ? unitOf(docs[f.bookId]?.sections ?? [], f.sectionId) : null
   const ut = unit && f ? unitTools(f.bookId, unit) : null
   const items = p ? toolItems(p, ut && unit ? { title: unit.title, ready: ut.ready } : null) : []
-  const nq = normAr(q)
-  const found = nq ? items.filter((x) => normAr(`${x.label} ${x.group}`).includes(nq)) : items
-  const groups = [...new Set(found.map((x) => x.group))]
   const run = (a: LessonAction) => {
     onDone?.()
     if (a.t === 'pages' && p) return openPage({ bookId: p.bookId, page: p.from })
+    if (a.t === 'section') return go(subjectPath(nb.id, a.section))
     queueAction(nb.id, a)
-    if (here !== nb.id) go(`/notebooks/${nb.id}`)
+    if (!inLesson(path, nb.id)) go(lessonPath(nb.id))
   }
   return (
     <section className="side-tools" aria-label={`أدوات درس: ${f?.title ?? ""}`}>
@@ -49,33 +49,12 @@ export function SidebarTools({ path, onDone }: { path: string; onDone?: () => vo
           ) : (
             <>
               <p className="side-tools-tag"><Sparkles aria-hidden="true" /> من إعداد رفيق ولم يراجعه معلم</p>
-              <button className="btn btn-gold side-tools-teach" onClick={() => run({ t: 'teach' })}>
-                <GraduationCap aria-hidden="true" /> ادرس مع رفيق خطوة بخطوة
-              </button>
               <label className="studio-search">
                 <Search aria-hidden="true" />
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`ابحث في ${num(items.length)} أداة…`} aria-label="ابحث في أدوات الدرس" />
                 {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="مسح البحث"><X /></button>}
               </label>
-              <div className="side-tools-list">
-                {found.length === 0 && <p className="side-tools-hint">لا أداة باسم «{q}».</p>}
-                {groups.map((g) => (
-                  <div key={g} className="stl-group" data-modes={g === 'اشرحه بطريقة أخرى' || undefined}>
-                    {g !== 'الأساسيات' && <h3>{g}</h3>}
-                    <ul>
-                      {found.filter((x) => x.group === g).map((x) => (
-                        <li key={x.key}>
-                          <button className="stl-item" data-main={x.main || undefined} onClick={() => run(x.action)}>
-                            <x.icon aria-hidden="true" />
-                            <span>{x.label}</span>
-                            {x.n ? <small>{num(x.n)}</small> : null}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
+              <ToolGroups items={items} q={q} onRun={run} />
             </>
           )}
         </>

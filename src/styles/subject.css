@@ -1,0 +1,130 @@
+/* ===== مساحة المادة (تُحمَّل بعد rafeeq.css) ===== */
+.subject-page { gap: 1.25rem; }
+.subject-head { display: grid; gap: 0.65rem; }
+.subject-title { display: flex; align-items: center; gap: 0.75rem; }
+.subject-title h1 { margin: 0; }
+.subject-title .sc-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--hue, var(--brand)) 14%, var(--surface)); color: var(--hue, var(--brand)); flex: none; }
+.subject-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0.25rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); width: fit-content; max-width: 100%; }
+.subject-tab { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0 0.85rem; border-radius: 10px; color: var(--ink-2); font-weight: 600; font-size: 0.9rem; text-decoration: none; transition: background 0.15s, color 0.15s; }
+.subject-tab svg { width: 17px; height: 17px; color: var(--ink-3); }
+.subject-tab:hover { background: var(--sunken); color: var(--ink); }
+.subject-tab[aria-current='page'] { background: var(--brand-soft); color: var(--brand-ink); box-shadow: inset 0 -2px 0 var(--gold); }
+.subject-tab[aria-current='page'] svg { color: var(--brand); }
+@media (max-width: 699px) {
+  .subject-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .subject-tab { justify-content: center; padding: 0 0.3rem; font-size: 0.82rem; }
+}
+.subject-section { display: grid; gap: 1rem; min-width: 0; }
+.subject-section > .tabs { margin-top: 0; }
+
+/* نظرة عامة */
+.subject-overview { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) { .subject-overview { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .so-syllabus { grid-column: 1 / -1; } }
+.so-hero { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.so-hero-body { flex: 1; min-width: 14rem; display: grid; gap: 0.35rem; }
+.so-stat { margin: 0; font-size: 1.05rem; }
+.so-stat b { font-family: var(--f-head); font-size: 1.35rem; color: var(--brand-ink); }
+.so-hero .muted { margin: 0; }
+.so-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
+.so-actions .btn { max-width: 100%; white-space: normal; text-align: start; }
+.so-side { display: grid; gap: 1rem; align-content: start; }
+.so-block { display: grid; gap: 0.5rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.so-block h2, .so-syllabus h2 { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 1rem; }
+.so-block h2 svg { width: 18px; height: 18px; color: var(--brand); }
+.so-block p { margin: 0; }
+.so-links { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.so-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.so-row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 0.55rem; width: 100%; min-height: 40px; padding: 0.3rem 0.5rem; border-radius: 10px; font-size: 0.9rem; }
+.so-row:hover { background: var(--sunken); }
+.so-row:focus-visible { outline: 2px solid var(--brand); }
+.so-row svg { width: 16px; height: 16px; color: var(--brand); flex: none; }
+.so-row[data-done] { color: var(--ink-3); text-decoration: line-through; }
+.so-row[data-done] svg { color: var(--teal); }
+.so-row small { color: var(--ink-3); }
+.so-syllabus { display: grid; gap: 0.6rem; }
+.so-syllabus > p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0; font-size: 0.8rem; }
+.so-syllabus > p svg { width: 14px; height: 14px; }
+.st-done { color: var(--teal); }
+.st-started { color: var(--gold); }
+.st-ready { color: var(--brand); }
+.so-book-h { margin: 0.5rem 0 0.25rem; font-size: 0.95rem; color: var(--ink-2); }
+.so-unit { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.so-unit + .so-unit { margin-top: 0.5rem; }
+.so-unit > summary { display: flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0.5rem 1rem; cursor: pointer; font-weight: 600; list-style: none; }
+.so-unit > summary::-webkit-details-marker { display: none; }
+.so-unit > summary::before { content: ''; width: 8px; height: 8px; border-inline-end: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: rotate(45deg); transition: transform 0.2s; flex: none; margin-top: -4px; }
+.so-unit[open] > summary::before { transform: rotate(-135deg); margin-top: 4px; }
+.so-unit > summary small { color: var(--ink-3); font-weight: 500; font-variant-numeric: tabular-nums; }
+.so-lessons, .sb-lessons { list-style: none; margin: 0; padding: 0 0.5rem 0.6rem; display: grid; gap: 2px; }
+.so-lesson { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 44px; padding: 0.4rem 0.6rem; border-radius: 10px; font-size: 0.92rem; }
+.so-lesson:hover { background: var(--sunken); }
+.so-lesson:focus-visible { outline: 2px solid var(--brand); }
+.so-lesson[aria-current] { background: var(--brand-soft); font-weight: 600; }
+.so-lesson svg { width: 17px; height: 17px; flex: none; color: var(--ink-3); }
+.so-lesson small { color: var(--ink-3); font-size: 0.75rem; white-space: nowrap; }
+.sb-lessons li { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; min-height: 44px; padding: 0.3rem 0.6rem; border-radius: 10px; }
+.sb-lessons li:hover { background: var(--surface-2); }
+.sb-lessons .grow { min-width: 10rem; }
+
+/* كتب المادة */
+.subject-books { display: grid; gap: 1rem; }
+.sb-book { display: grid; gap: 0.75rem; }
+.sb-head { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.sb-head h2 { margin: 0; font-size: 1.1rem; }
+.sb-head p { margin: 0; }
+.sb-toc { display: grid; }
+
+/* بطاقة المادة */
+.subject-grid-rich { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.9rem; }
+.sc-rich { position: relative; display: flex; align-items: flex-start; gap: 0.85rem; padding: 1rem 1.1rem; }
+.sc-rich .sc-body { flex: 1; min-width: 0; display: grid; gap: 0.2rem; }
+.sc-rich h3 { margin: 0; font-size: 1.05rem; }
+.sc-rich h3 a { color: inherit; text-decoration: none; }
+.sc-rich .stretched::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.sc-line, .sc-next { font-size: 0.8rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-next { color: var(--brand-ink); }
+.sc-meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; font-size: 0.76rem; color: var(--ink-3); margin-top: 0.15rem; }
+.sc-due { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--gold); font-weight: 600; }
+.sc-due svg { width: 13px; height: 13px; }
+.sc-side { display: grid; justify-items: center; gap: 0.5rem; flex: none; }
+.sc-go { position: relative; z-index: 1; }
+.sc-rich .sc-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--hue, var(--brand)) 14%, var(--surface)); color: var(--hue, var(--brand)); flex: none; }
+.page-sub { flex-basis: 100%; margin: -0.5rem 0 0; }
+.nb-manage { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+.nb-manage > summary { cursor: pointer; color: var(--ink-2); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.nb-manage[open] > summary { margin-bottom: 0.75rem; }
+.nb-manage-head { display: flex; justify-content: flex-end; margin-bottom: 0.75rem; }
+
+/* مجموعات الأدوات */
+.tgroups { display: grid; gap: 0.35rem; }
+.tgroup { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.tgroup-h { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 42px; padding: 0.35rem 0.7rem; font-weight: 600; font-size: 0.88rem; color: var(--ink); border-radius: 12px; }
+.tgroup-h:hover { background: var(--sunken); }
+.tgroup-h:focus-visible { outline: 2px solid var(--brand); }
+.tgroup-h span { flex: 1; }
+.tgroup-h small { color: var(--ink-3); font-weight: 500; font-variant-numeric: tabular-nums; }
+.tgroup-h svg { width: 16px; height: 16px; color: var(--ink-3); transition: transform 0.2s var(--ease-out); }
+.tgroup[data-open] .tgroup-h svg { transform: rotate(180deg); color: var(--brand); }
+.tgroup-list { list-style: none; margin: 0; padding: 0 0.3rem 0.4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.tgroups-grid .tgroup-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 0.4rem; padding: 0.2rem 0.5rem 0.6rem; }
+.tgroups-grid .tool { width: 100%; height: 100%; }
+.tgroup[data-group='المدرس الذكي'] .tgroup-h { color: var(--brand-ink); }
+.tgroup .stl-item[data-main] svg, .tgroup .tool[data-main] svg { color: var(--gold); }
+
+/* سطر التنقل داخل الدرس */
+.ws-head { flex-wrap: wrap; }
+.ws-head .subject-tabs { flex-basis: 100%; padding: 0.15rem; }
+.ws-head .subject-tab { min-height: 34px; font-size: 0.82rem; padding: 0 0.65rem; }
+.lesson-switch { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.ls-btn { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 0.83rem; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.ls-btn svg { width: 16px; height: 16px; color: var(--brand); }
+.ls-btn:hover { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); color: var(--brand-ink); }
+.ls-all { border-style: dashed; }
+.rb-lesson { white-space: nowrap; }
+@media (max-width: 700px) { .rb-lesson span { display: none; } }
+[hidden] { display: none !important; }
+@media (max-width: 600px) {
+  .so-hero { padding: 1rem; gap: 0.85rem; align-items: flex-start; }
+  .so-hero .ring2, .so-hero .ring2 svg { width: 64px !important; height: 64px !important; }
+  .so-hero-body { min-width: 0; flex-basis: calc(100% - 80px); }
+}

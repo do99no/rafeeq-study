@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Cloud, CloudOff, GraduationCap, House, LogOut, Menu, NotebookTabs, BookOpenCheck, RefreshCw, Search, Timer, Users } from 'lucide-react'
+import { Cloud, CloudOff, GraduationCap, House, LogOut, Menu, NotebookTabs, CalendarDays, RefreshCw, Search, Timer, Users } from 'lucide-react'
 import { useAccount } from '../services/server/account'
 import { signOut } from '../services/server/session'
 import { useSync } from '../services/server/sync'
@@ -113,8 +113,8 @@ function AccountFooter() {
 const TABS = [
   { to: '/', label: 'الرئيسية', icon: House },
   { to: '/notebooks', label: 'المواد', icon: NotebookTabs },
+  { to: '/plan', label: 'الخطة', icon: CalendarDays },
   { to: '/review', label: 'المراجعة', icon: GraduationCap },
-  { to: '/exams', label: 'الامتحانات', icon: BookOpenCheck },
 ]
 function TabBar({ path, onMenu }: { path: string; onMenu: () => void }) {
   return (

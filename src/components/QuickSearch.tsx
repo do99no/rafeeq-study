@@ -4,6 +4,7 @@ import { normAr, queueAction, toolItems } from '../lib/lessonActions'
 import { SEARCH_EVENT } from '../lib/navState'
 import { focusOf, lessonsOf, startStudy } from '../lib/study'
 import { go } from '../router'
+import { inLesson, lessonPath, parseNotebook } from '../lib/routes'
 import { useDocs } from '../services/books/process'
 import { packOf, usePacks } from '../services/study/lessonPack'
 import { useData } from '../store/store'
@@ -18,6 +19,10 @@ interface Hit { key: string; label: string; where: string; icon: LucideIcon; run
  */
 export function QuickSearch({ path }: { path: string }) {
   const [open, setOpen] = useState(false)
+  // الانتقال إلى صفحة أخرى يغلق البحث
+  useEffect(() => {
+    setOpen(false)
+  }, [path])
   useEffect(() => {
     const show = () => setOpen(true)
     const key = (e: KeyboardEvent) => {
@@ -58,11 +63,11 @@ function Palette({ path, onClose }: { path: string; onClose: () => void }) {
     const subjects = notebooks.filter((n) => n.bookIds.length)
     for (const n of subjects) hits.push({ key: `nb-${n.id}`, label: n.title, where: 'مادة', icon: NotebookTabs, text: `${n.title} مادة`, run: done(() => go(`/notebooks/${n.id}`)) })
     // أدوات الدرس المفتوح (أو آخر درس)
-    const here = path.match(/^\/notebooks\/(.+)$/)?.[1]
+    const here = parseNotebook(path)?.id
     const nb = here ? notebooks.find((n) => n.id === here) : [...notebooks].filter((n) => n.focus).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)[0]
     const p = nb?.focus ? packOf(nb.focus.bookId, nb.focus.sectionId) : undefined
     if (nb && p)
-      for (const t of toolItems(p)) hits.push({ key: `tool-${t.key}`, label: t.label, where: `أداة في «${p.title}»`, icon: t.icon, text: `${t.label} ${t.group} اداه`, run: done(() => (queueAction(nb.id, t.action), here !== nb.id && go(`/notebooks/${nb.id}`))) })
+      for (const t of toolItems(p)) hits.push({ key: `tool-${t.key}`, label: t.label, where: `أداة في «${p.title}»`, icon: t.icon, text: `${t.label} ${t.group} اداه`, run: done(() => (queueAction(nb.id, t.action), !inLesson(path, nb.id) && go(lessonPath(nb.id)))) })
     // كل دروس المنهج (الكتاب مرة واحدة وإن تكرر في دفترين)
     const seen = new Set<string>()
     for (const n of subjects)

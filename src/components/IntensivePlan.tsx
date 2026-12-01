@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { subjectPath } from '../lib/routes'
+import { getState } from '../store/store'
 import { Check, ChevronLeft, CircleAlert, Clock, Flag } from 'lucide-react'
 import { Dialog } from './Dialog'
 import { Ring } from './SubjectVisual'
@@ -20,8 +22,12 @@ const hours = (m: number) => {
 /** يفتح مهمة من الخطة: الدرس في مساحته، أو المراجعة، أو الامتحانات */
 export function openSession(s: Session) {
   if (s.kind === 'lesson' && s.bookId) startStudy(s.bookId, { bookId: s.bookId, from: s.from!, to: s.to!, title: s.title.replace(/ \(الجزء .*\)$/, ''), sectionId: s.sectionId })
-  else if (s.kind === 'review' || s.kind === 'terms') go('/review')
-  else go('/exams')
+  else {
+    // مراجعة المادة واختباراتها في مساحتها، وإلا الصفحة العامة
+    const nb = getState().data.notebooks.find((n) => (s.bookId && n.bookIds.includes(s.bookId)) || n.subject === s.subject)
+    const section = s.kind === 'review' || s.kind === 'terms' ? 'review' : 'exams'
+    go(nb ? subjectPath(nb.id, section) : `/${section}`)
+  }
 }
 
 /** خطة إنهاء المنهج قبل الموعد: مساحة واحدة هادئة؛ مهمة اليوم الحالية بارزة، والتفاصيل عند الطلب */

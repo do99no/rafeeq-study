@@ -22,8 +22,8 @@ export function Dialog({ title, onClose, children, variant = 'modal', back, data
   const ref = useRef<HTMLDialogElement>(null)
   const pressedBackdrop = useRef(false)
   const id = useId()
-  // النوافذ الواسعة (الأدوات): توسيع إلى الشاشة كلها، ويُتذكر الاختيار
-  const [expanded, setExpanded] = useState(() => { try { return variant === 'wide' && localStorage.getItem(WIDE_KEY) === '1' } catch { return false } })
+  // النوافذ الواسعة (الأدوات): وضع تركيز بالشاشة كلها افتراضياً، والعرض العادي باختيار الطالب ويُتذكر
+  const [expanded, setExpanded] = useState(() => { try { return variant === 'wide' && localStorage.getItem(WIDE_KEY) !== '0' } catch { return false } })
   const toggleExpand = () => setExpanded((v) => { try { localStorage.setItem(WIDE_KEY, v ? '0' : '1') } catch { /* بلا تخزين */ } return !v })
   useEffect(() => {
     const el = ref.current!

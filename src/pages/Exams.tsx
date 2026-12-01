@@ -7,6 +7,7 @@ import { num } from '../lib/format'
 import { notebookFor } from '../lib/study'
 import { go, Link } from '../router'
 import { Crumbs } from '../components/Crumbs'
+import { useScope } from '../lib/subjectScope'
 import { useDocs } from '../services/books/process'
 import { buildExam, coverage, EXAM_SOURCES, EXTERNAL_PAPERS, externalExam, GUIDE_2025, lessonOf, type ExamSource } from '../services/study/exams'
 import { LEVEL_ASK, makeQuiz, QUESTION_TYPES, StudyError } from '../services/study/generate'
@@ -27,6 +28,8 @@ function save(title: string, bookId: string, questions: QuizQuestion[], meta: Ex
 
 /** امتحانات الشهادة: ما وُجد فعلاً في الكتب، وما ينقص */
 function ExamsTab({ run }: { run: (o: QuizOutput) => void }) {
+  const scope = useScope()
+  const mine = <T extends { subject?: string }>(x: T) => !scope || x.subject === scope.subject
   const docs = useDocs()
   const data = useData()
   const [busy, setBusy] = useState('')
@@ -65,7 +68,7 @@ function ExamsTab({ run }: { run: (o: QuizOutput) => void }) {
               </tr>
             </thead>
             <tbody>
-              {coverage().map((c) => (
+              {coverage().filter(mine).map((c) => (
                 <tr key={c.subject}>
                   <td>{c.subject}</td>
                   <td>{num(c.past)}</td>
@@ -81,7 +84,7 @@ function ExamsTab({ run }: { run: (o: QuizOutput) => void }) {
       </section>
       <h3 className="mini-h">امتحانات سابقة من مصدر حكومي</h3>
       <div className="admin-grid">
-        {EXTERNAL_PAPERS.map((x) => (
+        {EXTERNAL_PAPERS.filter(mine).map((x) => (
           <article key={x.id} className="panel exam-source">
             <h3 className="mini-h">{x.title}</h3>
             <p className={x.kind === 'past' ? 'pill ok' : 'pill'}>{x.kind === 'past' ? 'امتحان شهادة' : 'امتحان تجريبي'} · {x.issuer}</p>
@@ -101,7 +104,7 @@ function ExamsTab({ run }: { run: (o: QuizOutput) => void }) {
       </div>
       <h3 className="mini-h">نماذج وأسئلة بنمط الشهادة من الكتب</h3>
       <div className="admin-grid">
-        {EXAM_SOURCES.map((s) => {
+        {EXAM_SOURCES.filter(mine).map((s) => {
           const ready = !!docs[s.bookId]?.chunkCount
           const tries = attempts(s.id)
           return (
@@ -146,7 +149,8 @@ function ExamsTab({ run }: { run: (o: QuizOutput) => void }) {
 function WorksheetsTab({ run }: { run: (o: QuizOutput) => void }) {
   const data = useData()
   const docs = useDocs()
-  const books = data.books.filter((b) => docs[b.id]?.chunkCount)
+  const scope = useScope()
+  const books = data.books.filter((b) => docs[b.id]?.chunkCount && (!scope || scope.bookIds.includes(b.id)))
   const [bookId, setBookId] = useState(books[0]?.id ?? '')
   const [picked, setPicked] = useState<string[]>([])
   const [types, setTypes] = useState<QuestionType[]>(['mcq', 'tf', 'fill', 'short', 'reason'])
@@ -178,7 +182,7 @@ function WorksheetsTab({ run }: { run: (o: QuizOutput) => void }) {
     void make(bid, lessons.map((s) => ({ bookId: bid, from: s.page, to: s.endPage })), `ورقة عمل من نقاط ضعفي: ${data.books.find((b) => b.id === bid)?.title ?? ''}`, lessons.map((s) => s.title))
   }
   const sheets = data.outputs.filter((o): o is QuizOutput => isQuiz(o) && o.data.meta?.mode === 'worksheet')
-  const ready = useReadyQuestions().filter((r) => r.kind === 'worksheet')
+  const ready = useReadyQuestions().filter((r) => r.kind === 'worksheet' && (!scope || scope.bookIds.includes(r.bookId)))
   const readyBooks = [...new Map(ready.map((r) => [r.bookId, r.q.cite.bookTitle])).entries()]
   const [rb, setRb] = useState('')
   const rbook = rb || readyBooks[0]?.[0] || ''
@@ -379,7 +383,8 @@ const LEVELS_AR: Record<string, string> = { easy: 'سهل', medium: 'متوسط'
 function BankTab({ run }: { run: (o: QuizOutput) => void }) {
   const data = useData()
   const ready = useReadyQuestions()
-  const [subject, setSubject] = useState('')
+  const scope = useScope()
+  const [subject, setSubject] = useState(scope?.subject ?? '')
   const [unit, setUnit] = useState('')
   const [lesson, setLesson] = useState('')
   const [level, setLevel] = useState('')
@@ -423,7 +428,7 @@ function BankTab({ run }: { run: (o: QuizOutput) => void }) {
         في البنك {num(bank.length)} سؤالاً مختلفاً: أسئلة الدروس الجاهزة، واختباراتك وأوراق عملك، ومصادر الامتحانات. كل سؤال بمصدره وصفحته، والأسئلة من إعداد رفيق ليست أسئلة امتحان رسمية.
       </p>
       <div className="grid-2">
-        <label className="field">
+        <label className="field" hidden={!!scope}>
           <span>المادة</span>
           <select className="input" value={subject} onChange={(e) => (setSubject(e.target.value), setBook(''), setUnit(''), setLesson(''))}>
             <option value="">الكل</option>
@@ -534,7 +539,8 @@ function AssessTab({ run }: { run: (o: QuizOutput) => void }) {
   const data = useData()
   const ready = useReadyQuestions().filter((r) => r.kind === 'quiz' && !r.q.flag)
   const subjects = [...new Set(ready.map((r) => r.subject))]
-  const [subject, setSubject] = useState('')
+  const scope = useScope()
+  const [subject, setSubject] = useState(scope?.subject ?? '')
   const sub = subject || subjects[0] || ''
   const inSub = ready.filter((r) => r.subject === sub)
   const units = [...new Map(inSub.map((r) => [`${r.bookId}|${r.unit || r.lesson}`, { book: r.q.cite.bookTitle, unit: r.unit || r.lesson }])).entries()]
@@ -575,7 +581,7 @@ function AssessTab({ run }: { run: (o: QuizOutput) => void }) {
     <section className="panel form" aria-labelledby="assess-h">
       <h3 className="mini-h" id="assess-h">التقييمات</h3>
       <p className="muted">تُبنى من أسئلة الدروس الجاهزة (بنموذج إجابة ومصدر لكل سؤال)، دون انتظار أي خدمة. الأسئلة التي عليها «تحتاج مراجعة» لا تدخلها. الأزمنة تقديرية.</p>
-      <label className="field">
+      <label className="field" hidden={!!scope}>
         <span>المادة</span>
         <select className="input" value={sub} onChange={(e) => (setSubject(e.target.value), setUnitKey(''))}>
           {subjects.map((x) => (
@@ -633,17 +639,20 @@ const TABS = [
 ] as const
 
 export default function Exams({ tab: t0 }: { tab?: string }) {
+  const scope = useScope()
   const tab = TABS.find((t) => t.id === t0)?.id ?? 'assess'
-  const setTab = (id: string) => go(`/exams/${id}`)
+  const setTab = (id: string) => go(`${scope?.base ?? '/exams'}/${id}`)
   const [running, setRunning] = useState<QuizOutput | null>(null)
   return (
-    <div className="page">
-      <header className="page-head">
-        <Crumbs items={[{ label: 'الاختبارات والامتحانات', to: '/exams' }, { label: TABS.find((t) => t.id === tab)!.label }]} />
-        <h1>
-          <BookOpenCheck aria-hidden="true" /> الاختبارات والامتحانات
-        </h1>
-      </header>
+    <div className={scope ? 'subject-section' : 'page'}>
+      {!scope && (
+        <header className="page-head">
+          <Crumbs items={[{ label: 'الاختبارات والامتحانات', to: '/exams' }, { label: TABS.find((t) => t.id === tab)!.label }]} />
+          <h1>
+            <BookOpenCheck aria-hidden="true" /> الاختبارات والامتحانات (كل المواد)
+          </h1>
+        </header>
+      )}
       {running ? (
         <ExamRunner key={running.id} output={running} onClose={() => setRunning(null)} />
       ) : (

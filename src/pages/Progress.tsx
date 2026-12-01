@@ -1,4 +1,5 @@
 import { ArrowLeft, Check, ChartNoAxesColumn, MessageCircleQuestion } from 'lucide-react'
+import { useScope } from '../lib/subjectScope'
 import { logEvent } from '../services/server/tracker'
 import { isDue, mastered, normalCards } from '../components/outputs/CardsView'
 import { CiteLink } from '../components/RichText'
@@ -15,7 +16,15 @@ import { useSubjectProgress } from '../services/study/progressData'
 
 /** التقدم: ما درسه الطالب، ونتائجه، والموضوعات التي يخطئ فيها */
 export default function Progress() {
-  const { studied, mistakes, attempts, outputs, books, settings } = useData()
+  const d = useData()
+  const scope = useScope()
+  // في مساحة مادة: تقدم هذه المادة وحدها (دروسها وأخطاؤها واختباراتها)
+  const inScope = (bookId: string) => !scope || scope.bookIds.includes(bookId)
+  const outputs = scope ? d.outputs.filter((o) => o.notebookId === scope.notebookId || ('bookId' in o.data && inScope(String((o.data as { bookId?: string }).bookId)))) : d.outputs
+  const studied = scope ? Object.fromEntries(Object.entries(d.studied).filter(([, x]) => inScope(x.bookId))) : d.studied
+  const mistakes = d.mistakes.filter((m) => inScope(m.bookId))
+  const attempts = scope ? d.attempts.filter((a) => outputs.some((o) => o.id === a.outputId)) : d.attempts
+  const { books, settings } = d
   const adminPlan = usePlan()
   const lessons = Object.values(studied).sort((a, b) => b.at - a.at)
   const open = mistakes.filter((m) => !m.resolved)
@@ -24,13 +33,15 @@ export default function Progress() {
   const avg = attempts.length ? Math.round((attempts.reduce((s, a) => s + a.score / a.total, 0) / attempts.length) * 100) : 0
   const title = (id: string) => outputs.find((o) => o.id === id)?.title ?? 'اختبار محذوف'
   const bookTitle = (id: string) => books.find((b) => b.id === id)?.title ?? ''
-  const { progress, ready } = useSubjectProgress()
+  const sp = useSubjectProgress()
+  const ready = sp.ready
+  const progress = scope ? sp.progress.filter((x) => x.subject === scope.subject) : sp.progress
   const examDate = adminPlan?.plan?.examDate || settings.examDate
   const notes = nudges(progress, { dueCards: cards.filter((c) => isDue(c)).length, ready: ready.size ? ready : undefined, num, examAt: examDate ? Date.parse(examDate + 'T00:00:00') : undefined })
   const goNext = (p: (typeof progress)[number]) => p.next && startStudy(p.next.bookId, { bookId: p.next.bookId, from: p.next.from, to: p.next.to, title: p.next.title, sectionId: p.next.sectionId })
   const subjectsPanel = (
     <section className="panel" aria-labelledby="sp-h">
-      <h2 id="sp-h">تقدمي في المواد</h2>
+      <h2 id="sp-h">{scope ? `تقدمي في ${scope.subject}` : 'تقدمي في المواد'}</h2>
       <p className="muted">النسبة: ما درسته من المنهج. الإتقان: صحة إجاباتك في أسئلة الفهم والاختبارات (يظهر بعد ٥ إجابات).</p>
       {notes.length > 0 && (
         <ul className="nudges">
@@ -48,10 +59,12 @@ export default function Progress() {
 
   if (!lessons.length && !attempts.length && !mistakes.length && !cards.length)
     return (
-      <div className="page">
-        <header className="page-head">
-          <h1>التقدم</h1>
-        </header>
+      <div className={scope ? 'subject-section' : 'page'}>
+        {!scope && (
+          <header className="page-head">
+            <h1>التقدم</h1>
+          </header>
+        )}
         {progress.length > 0 && subjectsPanel}
         <EmptyState icon={ChartNoAxesColumn} title="لم تبدأ بعد" text="ادرس درساً أو حلّ اختباراً، وسيظهر هنا ما أتقنته وما يحتاج إلى مراجعة.">
           <Link to="/" className="btn btn-primary">
@@ -62,12 +75,14 @@ export default function Progress() {
     )
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <h1>التقدم</h1>
-      </header>
+    <div className={scope ? 'subject-section' : 'page'}>
+      {!scope && (
+        <header className="page-head">
+          <h1>التقدم</h1>
+        </header>
+      )}
       {subjectsPanel}
-      <details className="home-more">
+      <details className="home-more" open={!!scope}>
         <summary>الإحصاءات والدروس والاختبارات</summary>
       <ul className="stats">
         <li>

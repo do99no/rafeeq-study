@@ -31,7 +31,7 @@ export function QuizView({ output, questions, onClose }: { output: StudyOutput; 
   const explainHere = (q: QuizQuestion) => {
     queueAsk(output.notebookId, { text: `اشرح لي هذا السؤال وإجابته الصحيحة: ${q.q}`, task: 'answer', basis: [{ bookId: q.cite.bookId, i: q.cite.chunk }] })
     onClose?.()
-    go(`/notebooks/${output.notebookId}`)
+    go(`/notebooks/${output.notebookId}/lesson`)
   }
 
   if (index >= total) {

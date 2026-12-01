@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { onAction, takeAction, type LessonAction } from '../lib/lessonActions'
 import { openPage } from '../store/viewer'
-import { BookMarked, History, MessageSquarePlus, MessagesSquare, NotebookPen, PanelRightClose, PanelRightOpen, Pencil, Trash2, WandSparkles } from 'lucide-react'
+import { BookMarked, BookOpenText, Layers, Lightbulb, ListChecks, Network, Zap, History, MessageSquarePlus, MessagesSquare, NotebookPen, PanelRightClose, PanelRightOpen, Pencil, Trash2, WandSparkles } from 'lucide-react'
 import { hasAsk, onAsk, queueAsk } from '../lib/study'
 import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
@@ -15,13 +15,27 @@ import { ago, num } from '../lib/format'
 import { useAI } from '../services/ai/manager'
 import { isSearchable, useDocs } from '../services/books/process'
 import { buildVectors } from '../services/rag/search'
-import { Link } from '../router'
+import { go, Link } from '../router'
+import { subjectPath } from '../lib/routes'
 import { Crumbs } from '../components/Crumbs'
+import { SubjectTabs } from './Subject'
+import { modesOf } from '../components/workspace/toolIcons'
 import { ASK_EVENT, nav, useNav } from '../lib/navState'
 import { actions, chatOf, useData } from '../store/store'
 import type { StudyOutput } from '../types'
-import { MODE_TOOLS, packOf, syncPacks, unitOf, unitTools, type LessonPack, type PackTool } from '../services/study/lessonPack'
+import { hasTool, MODE_TOOLS, packOf, usePacks, syncPacks, unitOf, unitTools, type LessonPack, type PackTool } from '../services/study/lessonPack'
 import { LessonModes, type ModeView } from '../components/workspace/LessonModes'
+
+/** أهم طرق الدراسة في سطر واحد فوق الدرس؛ وبقية الأدوات في «كل الأدوات» */
+const SWITCH: [string, string, typeof BookOpenText][] = [
+  ['explain', 'الشرح', BookOpenText],
+  ['modes', 'بطريقة أخرى', Lightbulb],
+  ['short', 'الملخص', Zap],
+  ['mindmap', 'الخريطة', Network],
+  ['cards', 'البطاقات', Layers],
+  ['quiz-medium', 'اختبر نفسك', ListChecks],
+  ['pages', 'الكتاب', BookMarked],
+]
 
 const OutputDialog = lazy(() => import('../components/outputs/OutputDialog'))
 const ToolDialog = lazy(() => import('../components/workspace/ToolDialog'))
@@ -49,6 +63,7 @@ const useSidebar = () =>
 
 export default function Workspace({ id }: { id: string }) {
   const data = useData()
+  usePacks()
   const notebook = data.notebooks.find((n) => n.id === id)
   const docs = useDocs()
   const ai = useAI()
@@ -155,6 +170,12 @@ export default function Workspace({ id }: { id: string }) {
       setTab('chat')
       return
     }
+    if (a.t === 'chat') {
+      setTab('chat')
+      setTimeout(() => document.querySelector<HTMLTextAreaElement>('.ws textarea')?.focus(), 80)
+      return
+    }
+    if (a.t === 'section') return go(subjectPath(notebook.id, a.section))
     const p = f ? packOf(f.bookId, f.sectionId) : undefined
     if (!f || !p) {
       if (tries < 20) setTimeout(() => runRef.current(a, tries + 1), 500)
@@ -169,6 +190,7 @@ export default function Workspace({ id }: { id: string }) {
     setShown({ output: { id: `unit-${f.bookId}-${unit.title}-${a.which}`, notebookId: notebook.id, title: `${title}: ${unit.title}`, createdAt: Date.now(), data }, prepared: `من المحتوى الجاهز لـ${num(ut.ready)} من ${num(ut.total)} درساً في الوحدة، وكل جملة بمصدرها.` })
   }
   runRef.current = runAction
+  const focusPack = notebook.focus ? packOf(notebook.focus.bookId, notebook.focus.sectionId) : undefined
   const tools = (
     <LessonStudio
       notebook={notebook}
@@ -186,7 +208,7 @@ export default function Workspace({ id }: { id: string }) {
         <div className="ws-title">
           <span className="spine" aria-hidden="true" />
           <div>
-            <Crumbs items={[{ label: 'المواد', to: '/notebooks' }, { label: notebook.title }, ...(notebook.focus ? [{ label: notebook.focus.title }] : [])]} />
+            <Crumbs items={[{ label: 'المواد', to: '/notebooks' }, { label: notebook.title, to: subjectPath(notebook.id) }, { label: notebook.focus?.title ?? 'الدرس' }]} />
             <h1>{notebook.title}</h1>
           </div>
         </div>
@@ -206,6 +228,20 @@ export default function Workspace({ id }: { id: string }) {
             <History />
           </button>
         </div>
+        {inSidebar && <SubjectTabs nb={notebook} section="lesson" />}
+        {inSidebar && focusPack && (
+          <div className="lesson-switch" role="toolbar" aria-label="انتقل داخل الدرس">
+            <button className="ls-btn" onClick={() => runAction({ t: 'chat' })}><MessagesSquare aria-hidden="true" /> المدرس</button>
+            {SWITCH.filter(([t]) => t === 'pages' || (t === 'modes' ? modesOf(focusPack).length > 0 : hasTool(focusPack, t as PackTool))).map(([t, label, Icon]) => (
+              <button key={t} className="ls-btn" onClick={() => runAction(t === 'pages' ? { t: 'pages' } : t === 'modes' ? { t: 'pack', tool: modesOf(focusPack)[0] ?? 'simple' } : { t: 'pack', tool: t as PackTool })}>
+                <Icon aria-hidden="true" /> {label}
+              </button>
+            ))}
+            <button className="ls-btn ls-all" onClick={() => { nav.setOpen('lesson-ws', true); setTimeout(() => document.querySelector<HTMLInputElement>('.sidebar .side-tools .studio-search input')?.focus(), 60) }}>
+              <WandSparkles aria-hidden="true" /> كل الأدوات
+            </button>
+          </div>
+        )}
       </header>
 
       {!isWide && (

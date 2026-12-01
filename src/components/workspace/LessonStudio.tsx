@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { GraduationCap, Search, Sparkles, X } from 'lucide-react'
 import { num } from '../../lib/format'
-import { normAr, toolItems, type LessonAction, type ToolItem } from '../../lib/lessonActions'
+import { toolItems, type LessonAction } from '../../lib/lessonActions'
+import { ToolGroups } from './ToolGroups'
 import { PACK_TOOLS, packOf, toolData, unitOf, unitTools, usePacks, type LessonPack, type PackTool } from '../../services/study/lessonPack'
 import { useDocs } from '../../services/books/process'
 import { getState } from '../../store/store'
@@ -43,16 +44,6 @@ export function LessonStudio({ notebook, focus, activeIds, onRun, onTool, onOpen
   const ut = unit && focus ? unitTools(focus.bookId, unit) : null
   const p = focus ? packOf(focus.bookId, focus.sectionId) : undefined
   const items = p ? toolItems(p, ut && unit ? { title: unit.title, ready: ut.ready } : null) : []
-  const nq = normAr(q)
-  const found = nq ? items.filter((x) => normAr(`${x.label} ${x.group}`).includes(nq)) : items
-  const groups = [...new Set(found.map((x) => x.group))]
-  const btn = (x: ToolItem) => (
-    <button key={x.key} className={x.main ? 'tool tool-main' : 'tool'} onClick={() => onRun(x.action)}>
-      <x.icon aria-hidden="true" />
-      <span>{x.label}</span>
-      {x.n ? <small className="muted">{num(x.n)}</small> : null}
-    </button>
-  )
   return (
     <div className="ws-panel-body">
       {!focus ? (
@@ -67,20 +58,13 @@ export function LessonStudio({ notebook, focus, activeIds, onRun, onTool, onOpen
           <div className="studio-head">
             <strong className="studio-title">{p.title}</strong>
             <p className="ready-tag"><Sparkles aria-hidden="true" /> {packLabel(p)}</p>
-            <button className="btn btn-gold studio-teach" onClick={() => onRun({ t: 'teach' })}><GraduationCap aria-hidden="true" /> ادرس مع رفيق خطوة بخطوة</button>
           </div>
           <label className="studio-search">
             <Search aria-hidden="true" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`ابحث في ${num(items.length)} أداة: مبسط، أمثلة، اختبار…`} aria-label="ابحث في أدوات الدرس" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`ابحث في ${num(items.length)} أداة: مبسط، ملخص، اختبار…`} aria-label="ابحث في أدوات الدرس" />
             {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="مسح البحث"><X /></button>}
           </label>
-          {found.length === 0 && <p className="hint">لا أداة باسم «{q}». جرّب كلمة أخرى، أو اسأل رفيق مباشرة.</p>}
-          {groups.map((g) => (
-            <section key={g} aria-label={g} className={g === 'اشرحه بطريقة أخرى' ? 'tools-modes' : undefined}>
-              {g !== 'الأساسيات' && <h3 className="ws-sub">{g}</h3>}
-              <div className={g === 'الأساسيات' ? 'tools tools-main' : 'tools'}>{found.filter((x) => x.group === g).map(btn)}</div>
-            </section>
-          ))}
+          <ToolGroups items={items} q={q} onRun={onRun} variant="grid" />
           {!q && p.unseen.length > 0 && <p className="hint">لم يطّلع رفيق على الصفحات {p.unseen.map((x) => num(x)).join('، ')} عند التجهيز؛ راجعها في الكتاب.</p>}
         </>
       )}

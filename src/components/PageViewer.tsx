@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Expand, LoaderCircle, Maximize, MessageCircleQuestion, Minus, PanelLeftClose, PanelLeftOpen, Plus, RectangleVertical, Search, StretchHorizontal } from 'lucide-react'
+import { ChevronLeft, GraduationCap, ChevronRight, Expand, LoaderCircle, Maximize, MessageCircleQuestion, Minus, PanelLeftClose, PanelLeftOpen, Plus, RectangleVertical, Search, StretchHorizontal } from 'lucide-react'
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/types/src/display/api'
 import { num } from '../lib/format'
 import { getPdf } from '../services/books/db'
@@ -7,7 +7,9 @@ import { errataOf } from '../data/errata'
 import { useDocs } from '../services/books/process'
 import { scopeChunks, textSearch } from '../services/rag/search'
 import { PASSAGE_ACTIONS, type PassageAction } from '../services/study/prompts'
-import { queueAsk, startStudy } from '../lib/study'
+import { focusOf, queueAsk, startStudy } from '../lib/study'
+import { lessonPath } from '../lib/routes'
+import { go } from '../router'
 import type { Task } from '../types'
 import type { Hit } from '../services/rag/types'
 import { getState, useData } from '../store/store'
@@ -334,13 +336,18 @@ export default function PageViewer({ target }: { target: ViewerTarget }) {
   const TASK_OF: Record<PassageAction, Task> = { simple: 'answer', detail: 'answer', steps: 'steps', example: 'examples', terms: 'terms', question: 'check' }
   const askAbout = (h: Hit, a: PassageAction) => {
     const ask = { text: `${PASSAGE_ACTIONS[a].ask} (ص ${num(h.page)})`, task: TASK_OF[a], basis: [{ bookId, i: h.i }], quote: h.text }
-    const nb = location.hash.match(/^#\/notebooks\/(.+)$/)?.[1]
+    const nb = location.hash.match(/^#\/notebooks\/([^/]+)/)?.[1]
     const here = nb && getState().data.notebooks.find((n) => n.id === nb && n.bookIds.includes(bookId))
     openPage(null)
-    if (here) queueAsk(here.id, ask)
+    if (here) (queueAsk(here.id, ask), go(lessonPath(here.id)))
     else startStudy(bookId, undefined, ask)
   }
 
+  // درس هذه الصفحة في المنهج: للانتقال من الكتاب إلى الدرس
+  const pageLesson = (() => {
+    const at = (meta?.sections ?? []).filter((x) => x.page <= page && page <= x.endPage)
+    return at.find((x) => x.level === 2) ?? at[0]
+  })()
   const bad = meta?.badPages.includes(page)
   const weak = meta?.weakPages?.includes(page)
   const errata = errataOf(bookId, page)
@@ -390,6 +397,12 @@ export default function PageViewer({ target }: { target: ViewerTarget }) {
             )}
           </div>
           <span className="grow" />
+          {pageLesson && (
+            <button className="btn btn-sm rb-lesson" onClick={() => (openPage(null), startStudy(bookId, focusOf(bookId, pageLesson)))} title={`ادرس «${pageLesson.title}» في مساحة الدرس`}>
+              <GraduationCap aria-hidden="true" />
+              <span>ادرس درس هذه الصفحة</span>
+            </button>
+          )}
           <button className="btn btn-sm rb-panel" aria-pressed={panel} onClick={togglePanel} title={panel ? 'إخفاء اللوحة' : 'البحث والفقرات'}>
             {panel ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
             <span>{panel ? 'إخفاء' : 'البحث والفقرات'}</span>

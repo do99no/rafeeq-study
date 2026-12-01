@@ -4,21 +4,21 @@ import { useSubjectProgress } from '../services/study/progressData'
 import { nudges } from '../lib/progress'
 import { usePlan } from '../services/server/session'
 import { isDue, normalCards } from '../components/outputs/CardsView'
-import { ago, lessonsCount, locale, num } from '../lib/format'
+import { ago, locale, num } from '../lib/format'
 import { setupCurriculum, useCurriculum } from '../services/books/curriculum'
-import { packOf, usePacks } from '../services/study/lessonPack'
+import { usePacks } from '../services/study/lessonPack'
 import { startStudy } from '../lib/study'
 import { Link } from '../router'
-import { isSearchable, useDocs } from '../services/books/process'
+
 import { useData, useStore } from '../store/store'
-import { Ring, SubjectIcon } from '../components/SubjectVisual'
 import { OrbitHero, WeekStats } from '../components/OrbitHome'
+import { SubjectCard, subjectNotebooks } from '../components/SubjectCard'
+import { SUBJECT_ORDER } from '../services/study/progressData'
 import { TARGET } from '../services/study/intensiveData'
 
 export function Home() {
   const data = useData()
   const { notebooks, books, studied, mistakes, outputs } = data
-  const docs = useDocs()
   const name = useStore((s) => s.profiles.find((p) => p.id === s.activeId)?.name ?? '')
   const setup = useCurriculum()
   usePacks()
@@ -107,28 +107,10 @@ export function Home() {
             )}
           </div>
         ) : (
-          <div className="subject-grid">
-            {subjectNbs.map((n) => {
-              const nbBooks = n.bookIds.filter((id) => isSearchable(docs[id]))
-              const lessons = nbBooks.flatMap((id) => (docs[id]?.sections ?? []).map((sec) => ({ id, sec })))
-              const readyN = lessons.filter((x) => packOf(x.id, x.sec.id)).length
-              const sp = progress.find((x) => x.subject === n.subject)
-              return (
-                <Link key={n.id} to={`/notebooks/${n.id}`} className="subject-card" data-hue={n.hue}>
-                  <span className="sc-icon" aria-hidden="true"><SubjectIcon subject={n.subject} /></span>
-                  <span className="sc-body">
-                    <strong>{n.title}</strong>
-                    <small className="muted">
-                      {sp && (sp.done || sp.started)
-                        ? `${sp.mastery === null ? sp.masteryLabel : `الإتقان: ${sp.masteryLabel}`}${sp.lastAt ? ` · ${ago(sp.lastAt)}` : ''}`
-                        : readyN ? `${lessonsCount(lessons.length)} · لم تبدأها بعد` : nbBooks.length < n.bookIds.length ? 'تُجهَّز كتبها على هذا الجهاز…' : 'المحتوى الجاهز قيد الإعداد'}
-                    </small>
-                    {sp?.next && readyN > 0 && <small className="sc-next">التالي: {sp.next.title}</small>}
-                  </span>
-                  <Ring value={sp && (sp.done || sp.started) ? sp.coverage : null} label={sp && (sp.done || sp.started) ? `تغطية ${n.title} ${sp.coverage}٪` : `لم تبدأ ${n.title}`} />
-                </Link>
-              )
-            })}
+          <div className="subject-grid subject-grid-rich">
+            {subjectNotebooks(subjectNbs).sort((x, y) => (SUBJECT_ORDER.indexOf(x.subject) + 1 || 99) - (SUBJECT_ORDER.indexOf(y.subject) + 1 || 99)).map((n) => (
+              <SubjectCard key={n.id} nb={n} sp={progress.find((x) => x.subject === n.subject)} />
+            ))}
           </div>
         )}
       </section>

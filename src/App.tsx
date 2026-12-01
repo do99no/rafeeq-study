@@ -19,6 +19,7 @@ import { SelectionSpeak } from './components/SelectionSpeak'
 import { needsPlacement, refreshPlacement } from './services/study/placement'
 import { go } from './router'
 import { AskOrb, FocusPill } from './components/AskOrb'
+import { parseNotebook } from './lib/routes'
 
 const Notebooks = lazy(() => import('./pages/Notebooks'))
 const Workspace = lazy(() => import('./pages/Workspace'))
@@ -28,6 +29,7 @@ const Settings = lazy(() => import('./pages/Settings'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Exams = lazy(() => import('./pages/Exams'))
 const Plan = lazy(() => import('./pages/Plan'))
+const Subject = lazy(() => import('./pages/Subject'))
 const Placement = lazy(() => import('./pages/Placement'))
 const PageViewer = lazy(() => import('./components/PageViewer'))
 const AdminApp = lazy(() => import('./pages/Admin'))
@@ -55,7 +57,9 @@ function StudentApp() {
   useDisplaySettings()
   const path = usePath()
   const profileId = useStore((s) => s.activeId)
-  const notebookId = path.match(/^\/notebooks\/(.+)$/)?.[1]
+  const at = parseNotebook(path)
+  const notebookId = at?.id
+  const inLessonSpace = at?.section === 'lesson'
   const notebookTitle = useStore((s) => s.data.notebooks.find((n) => n.id === notebookId)?.title)
 
   const viewer = useViewer()
@@ -116,8 +120,8 @@ function StudentApp() {
   }, [path])
   useEffect(() => () => openPage(null), [path, profileId])
 
-  const page = notebookId ? (
-    <Workspace key={notebookId} id={notebookId} />
+  const page = at ? (
+    inLessonSpace ? <Workspace key={notebookId} id={at.id} /> : <Subject key={at.id} id={at.id} section={at.section} sub={at.sub} />
   ) : path === '/notebooks' ? (
     <Notebooks />
   ) : path === '/library' ? (
@@ -140,7 +144,7 @@ function StudentApp() {
 
   return (
     <>
-      <AppShell path={path} compact={!!notebookId}>
+      <AppShell path={path} compact={inLessonSpace}>
         {/* المفتاح يعيد بناء الصفحة عند تبديل الطالب فلا تختلط حالة الطالبين */}
         <Suspense key={profileId} fallback={<div className="page-loading" role="status">جارٍ التحميل…</div>}>
           {page}
@@ -152,7 +156,7 @@ function StudentApp() {
         </Suspense>
       )}
       {/* مساحة المادة فيها المحادثة نفسها، والقارئ يأخذ الشاشة كلها */}
-      {!notebookId && !viewer && path !== '/placement' && <AskOrb />}
+      {!inLessonSpace && !viewer && path !== '/placement' && <AskOrb />}
       {!viewer && <FocusPill />}
       <Toast />
     </>

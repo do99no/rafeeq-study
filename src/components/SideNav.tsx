@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   Archive, BookOpenCheck, CalendarDays, ChartNoAxesColumn, ChevronDown, ClipboardList, Database, FileText, GraduationCap, House, Layers,
-  Library, ListChecks, MessagesSquare, Network, NotebookPen, NotebookTabs, PanelRightClose, PanelRightOpen, Scale, Search, Settings, Target, WandSparkles, type LucideIcon,
+  FileCheck, Library, ListChecks, Network, NotebookPen, NotebookTabs, PanelRightClose, PanelRightOpen, Scale, Search, Settings, Target, WandSparkles, type LucideIcon,
 } from 'lucide-react'
 import { num } from '../lib/format'
-import { askRafeeq, nav, openSearch, useNav } from '../lib/navState'
+import { nav, openSearch, useNav } from '../lib/navState'
 import { Link } from '../router'
+import { inLesson, lessonPath, parseNotebook } from '../lib/routes'
 import { usePlacement } from '../services/study/placement'
 import { useData } from '../store/store'
 import { SidebarTools } from './SidebarTools'
@@ -40,7 +41,7 @@ const isAt = (path: string, to: string) => (to === '/' ? path === '/' : path ===
 export function useNavModel(path: string): NavGroup[] {
   const { notebooks, outputs } = useData()
   const placement = usePlacement()
-  const here = path.match(/^\/notebooks\/(.+)$/)?.[1]
+  const here = parseNotebook(path)?.id
   // مادة واحدة لكل اسم في القائمة (المفتوحة الآن أو الأحدث)؛ كل الدفاتر في صفحة «المواد»
   const byTitle = new Map<string, (typeof notebooks)[number]>()
   for (const n of [...notebooks].filter((n) => n.bookIds.length).sort((a, b) => Number(b.id === here) - Number(a.id === here) || Number(!!b.focus) - Number(!!a.focus) || b.lastOpenedAt - a.lastOpenedAt))
@@ -49,13 +50,7 @@ export function useNavModel(path: string): NavGroup[] {
   const lessonNb = here ? notebooks.find((n) => n.id === here) : [...notebooks].filter((n) => n.focus).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)[0]
   const count = (k: string) => outputs.filter((o) => o.data.kind === k).length
   return [
-    {
-      id: 'main',
-      items: [
-        { id: 'home', to: '/', label: 'الرئيسية', icon: House },
-        { id: 'plan', to: '/plan', label: 'خطة الدراسة', short: 'الخطة', icon: CalendarDays },
-      ],
-    },
+    { id: 'main', items: [{ id: 'home', to: '/', label: 'الرئيسية', icon: House }] },
     {
       id: 'study',
       label: 'ادرس',
@@ -66,32 +61,32 @@ export function useNavModel(path: string): NavGroup[] {
         },
         {
           id: 'lesson', label: here ? 'الدرس المفتوح وأدواته' : 'آخر درس وأدواته', short: 'الدرس', icon: WandSparkles,
-          to: lessonNb ? `/notebooks/${lessonNb.id}` : undefined, sub: lessonNb?.focus?.title,
+          to: lessonNb ? lessonPath(lessonNb.id) : undefined, sub: lessonNb?.focus?.title,
           panel: lessonNb ? <SidebarTools path={path} /> : <p className="side-tools-hint">افتح أي درس من «المواد الدراسية» لتظهر هنا كل أدواته: الشرح والملخص والخريطة الذهنية وطرق الشرح والاختبارات.</p>,
         },
-        { id: 'ask', label: 'اسأل رفيق (المدرس الذكي)', short: 'اسأل', icon: MessagesSquare, act: askRafeeq },
+        { id: 'plan', to: '/plan', label: 'خطة الدراسة', short: 'الخطة', icon: CalendarDays },
       ],
     },
     {
-      id: 'practice',
-      label: 'راجع وتدرّب',
+      id: 'all',
+      label: 'لكل المواد',
       items: [
         {
-          id: 'review', to: '/review', label: 'المراجعة والبطاقات', short: 'المراجعة', icon: GraduationCap,
+          id: 'review', to: '/review', label: 'المراجعة العامة', short: 'المراجعة', icon: GraduationCap,
           children: REVIEW_KINDS.map((k) => ({ id: `rv-${k.id}`, to: `/review/${k.id}`, label: k.label, icon: k.icon, badge: count(k.id) || undefined })),
         },
         {
-          id: 'exams', to: '/exams', label: 'الاختبارات والامتحانات', short: 'الامتحانات', icon: BookOpenCheck,
+          id: 'exams', to: '/exams', label: 'الاختبارات الشاملة', short: 'الاختبارات', icon: FileCheck,
           children: EXAM_TABS.map((t) => ({ id: `ex-${t.id}`, to: `/exams/${t.id}`, label: t.label, icon: t.icon })),
         },
+        { id: 'progress', to: '/progress', label: 'تقدمي وإنجازاتي', short: 'تقدمي', icon: ChartNoAxesColumn },
       ],
     },
-    { id: 'sources', label: 'المصادر', items: [{ id: 'library', to: '/library', label: 'المكتبة والكتب', short: 'الكتب', icon: Library }] },
     {
       id: 'me',
-      label: 'أنا',
+      label: 'الحساب',
       items: [
-        { id: 'progress', to: '/progress', label: 'تقدمي وإنجازاتي', short: 'تقدمي', icon: ChartNoAxesColumn },
+        { id: 'library', to: '/library', label: 'كل الكتب', short: 'الكتب', icon: Library },
         ...(placement?.journey ? [{ id: 'placement', to: '/placement', label: 'تحديد المستوى', short: 'المستوى', icon: Target }] : []),
         { id: 'settings', to: '/settings', label: 'الحساب والإعدادات', short: 'الإعدادات', icon: Settings },
       ],
@@ -110,8 +105,8 @@ function Row({ item, path, depth, onDone, rail }: { item: NavItem; path: string;
   const expandable = !rail && (!!kids || !!item.panel)
   // العنصر النشط أو أحد فروعه: مفتوح تلقائياً ما لم يغلقه الطالب
   const activeSelf = item.to && !item.panel ? (kids ? path === item.to : isAt(path, item.to)) : false
-  const activeChild = !!kids?.some((k) => k.to && isAt(path, k.to)) || (item.id === 'lesson' && path.startsWith('/notebooks/'))
-  const key = item.id === 'lesson' && path.startsWith('/notebooks/') ? 'lesson-ws' : item.id
+  const activeChild = !!kids?.some((k) => k.to && isAt(path, k.to)) || (item.id === 'lesson' && inLesson(path))
+  const key = item.id === 'lesson' && inLesson(path) ? 'lesson-ws' : item.id
   const isOpen = expandable && (open[key] ?? (activeChild || activeSelf))
   const Icon = item.icon
   const content = (

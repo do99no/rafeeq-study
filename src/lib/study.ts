@@ -1,4 +1,5 @@
 import { go } from '../router'
+import { lessonPath, subjectPath } from './routes'
 import type { DocMeta, Section } from '../services/books/types'
 import type { Ask } from '../services/study/tutor'
 import { actions, getState } from '../store/store'
@@ -54,6 +55,6 @@ export function startStudy(bookId: string, focus?: Focus, ask?: Ask & { quote?: 
   const id = notebookFor(bookId)
   if (focus) actions.openLesson(id, focus)
   if (ask) queueAsk(id, ask)
-  go(`/notebooks/${id}`)
+  go(focus || ask ? lessonPath(id) : subjectPath(id))
   return id
 }
