@@ -18,9 +18,11 @@ const hours = (m: number) => {
  * والمتبقي لكل مادة ومتوسطها اليومي، والساعات الواقعية يومياً. موعد الامتحان تخطيطي ما لم يُحدد رسمياً.
  */
 export function PlanTimeline() {
-  const { plan } = useIntensive()
+  const { plan, preparing } = useIntensive()
   const { progress } = useSubjectProgress()
   if (!plan) return null
+  // لا أرقام جزئية قبل فهرسة المنهج كله على الجهاز
+  if (preparing) return <section className="panel plan-timeline" aria-busy="true"><h2><CalendarRange aria-hidden="true" /> الجدول الزمني</h2><p className="thinking">يحسب رفيق حجم منهجك من كتبك (أول مرة على هذا الجهاز فقط)…</p></section>
   const start = TARGET.start
   const today = plan.today > start ? plan.today : start
   const total = Math.round((at(TARGET.exam) - at(start)) / DAY)
