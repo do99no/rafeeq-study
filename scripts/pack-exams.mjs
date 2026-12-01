@@ -7,6 +7,7 @@
 import { createCipheriv, createHash, pbkdf2Sync, randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import { plainMath } from './plain-math.mjs'
 
 const W = 'books-work'
 const code = readFileSync(`${W}/library-code.txt`, 'utf8').trim()
@@ -42,15 +43,29 @@ for (const e of catalog) {
   if (!existsSync(`${OUT}/${file}`)) writeFileSync(`${OUT}/${file}`, seal(buf))
   index.push({ id: e.id, subject: e.subject, title: e.title, year: e.year ?? null, session: e.session ?? null, kind: e.kind, official: e.official ?? null, source: e.source, sourceUrl: e.sourceUrl, pages, file, answers: e.answers ?? null, ...(e.note ? { note: e.note } : {}), ...(e.solutionOf ? { solutionOf: e.solutionOf } : {}) })
 }
-// حلول رفيق التدريبية (scripts/solve-papers.mjs): ملف مشفر مستقل لكل ورقة
+// حلول رفيق التدريبية (scripts/solve-papers.mjs): ملف مشفر مستقل لكل ورقة، بحالة صريحة:
+//   verified مكتمل ومتحقق منه بحل مستقل · pending مكتمل وينتظر التحقق · complete مادة لغوية/إنسانية لا يلزمها حل ثانٍ · failed فشل ويُعاد
+const SCIENCE = ['الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء', 'العلوم الهندسية']
+const solveStatus = existsSync(`${W}/exams/solve-status.json`) ? JSON.parse(readFileSync(`${W}/exams/solve-status.json`, 'utf8')) : {}
 for (const p of index) {
   const sf = `${W}/exams/solutions/${p.id}.json`
-  if (!existsSync(sf)) continue
+  if (!existsSync(sf)) {
+    if (solveStatus[p.id]?.state === 'failed') p.ai = { state: 'failed', science: SCIENCE.includes(p.subject) }
+    continue
+  }
   const sol = JSON.parse(readFileSync(sf, 'utf8'))
-  const body = Buffer.from(JSON.stringify({ md: sol.md, verified: sol.verified, disputed: sol.disputed, model: sol.model, at: sol.at }))
+  const science = SCIENCE.includes(p.subject)
+  const disputed = (sol.disputed ?? []).map((d) => ({ q: plainMath(d.q), mine: plainMath(d.mine), theirs: d.theirs ? plainMath(d.theirs) : undefined, why: plainMath(d.why) }))
+  const state = !science ? 'complete' : sol.verified ? 'verified' : 'pending'
+  const body = Buffer.from(JSON.stringify({ md: plainMath(sol.md), verified: !!sol.verified, disputed, agreed: sol.agreed ?? null, unreadable: sol.unreadable ?? 0, model: sol.model, verifier: sol.verifier ?? null, at: sol.at }))
   const name = createHash('sha256').update(body).digest('hex').slice(0, 16) + '.bin'
   if (!existsSync(`${OUT}/${name}`)) writeFileSync(`${OUT}/${name}`, seal(body))
-  p.ai = { file: name, verified: !!sol.verified, disputed: (sol.disputed ?? []).length, science: sol.verified !== undefined && ['الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء', 'العلوم الهندسية'].includes(p.subject) }
+  p.ai = { file: name, state, verified: !!sol.verified, disputed: disputed.length, agreed: sol.agreed ?? null, science }
+}
+// الأوراق المستهدفة بالحل التدريبي (امتحانات سابقة منذ 2015 بلا مفتاح منشور) ولم تُحاوَل بعد: «لم يُحل بعد»
+{
+  const keyedIds = new Set(catalog.filter((x) => x.solutionOf).map((x) => x.solutionOf))
+  for (const p of index) if (!p.ai && p.kind === 'past' && !p.solutionOf && !keyedIds.has(p.id) && (p.year ?? 0) >= 2015 && !/الحل|مفتاح/.test(p.title)) p.ai = { state: 'none', science: SCIENCE.includes(p.subject) }
 }
 // مفتاح الإجابة المربوط بورقته: يظهر زراً على الورقة (رسمي فقط بدليل الترويسة)
 for (const k of index.filter((x) => x.solutionOf)) {
@@ -61,9 +76,11 @@ for (const k of index.filter((x) => x.solutionOf)) {
   p.answers = k.official && /إجاب|اجاب|تصحيح|answer|marking/i.test(k.official) ? 'official' : 'unofficial'
 }
 // ملفات لم تعد في الفهرس تُحذف
-const keep = new Set([...index.map((x) => x.file), ...index.filter((x) => x.ai).map((x) => x.ai.file)])
+const keep = new Set([...index.map((x) => x.file), ...index.filter((x) => x.ai?.file).map((x) => x.ai.file)])
 for (const f of readdirSync(OUT)) if (!keep.has(f)) rmSync(`${OUT}/${f}`)
 for (const f of readdirSync('public/exams')) if (f !== 'index.bin') rmSync(`public/exams/${f}`)
 writeFileSync('public/exams/index.bin', seal(Buffer.from(JSON.stringify(index))))
 const by = index.reduce((m, x) => ((m[x.subject] = (m[x.subject] ?? 0) + 1), m), {})
 console.log('papers', index.length, JSON.stringify(by))
+const st = index.filter((x) => x.ai).reduce((m, x) => ((m[x.ai.state] = (m[x.ai.state] ?? 0) + 1), m), {})
+console.log('ai solutions', JSON.stringify(st))

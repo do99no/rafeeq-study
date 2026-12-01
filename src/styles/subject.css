@@ -164,3 +164,10 @@
 .ptl-phases { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: 0.35rem; }
 .ai-sol-disputed { border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); background: var(--gold-soft); border-radius: var(--r); padding: 0.75rem 1rem; margin-bottom: 1rem; }
 .ai-sol-disputed ul { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: 0.3rem; }
+
+/* صفحات يقرؤها الطالب من الكتاب بنفسه */
+.pages-to-read p { margin: 0 0 6px; }
+.pages-to-read .ptr-pages { display: flex; flex-wrap: wrap; gap: 6px; }
+/* حل تدريبي ينتظر التحقق */
+.btn[data-ai-state='pending'] { border-style: dashed; }
+.ai-summary { margin: 4px 0 8px; }

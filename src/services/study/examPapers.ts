@@ -26,10 +26,27 @@ export interface ExamPaper {
   solution?: string
   /** هذا العنصر مفتاح إجابة لورقة أخرى: لا يظهر في القائمة بل زراً على ورقته */
   solutionOf?: string
-  /** حل تدريبي أعده رفيق (ليس نموذجاً رسمياً)؛ للعلوم: راجعه حل مستقل ثانٍ */
-  ai?: { file: string; verified: boolean; disputed: number; science: boolean }
+  /**
+   * حل تدريبي أعده رفيق (ليس نموذجاً رسمياً). state: verified مكتمل ومتحقق منه بحل مستقل ثانٍ · pending مكتمل وينتظر التحقق
+   * · complete مادة لغوية/إنسانية (لا يلزمها حل ثانٍ) · failed فشلت المحاولة وستُعاد · none لم يُحل بعد. file فقط حين يوجد حل.
+   */
+  ai?: { state: AiState; file?: string; verified?: boolean; disputed?: number; agreed?: number | null; science: boolean }
 }
-export interface AiSolution { md: string; verified: boolean; disputed: { q: string; mine: string; why: string }[]; model: string; at: number }
+export type AiState = 'verified' | 'pending' | 'complete' | 'failed' | 'none'
+export interface AiSolution { md: string; verified: boolean; disputed: { q: string; mine: string; theirs?: string; why: string }[]; agreed?: number | null; unreadable?: number; model: string; verifier?: string | null; at: number }
+/** وصف حالة الحل التدريبي للطالب */
+export const AI_STATE: Record<AiState, string> = {
+  verified: 'حل تدريبي مكتمل ومتحقق منه بحل مستقل ثانٍ',
+  pending: 'حل تدريبي مكتمل وينتظر التحقق المستقل: لا تعتمد عليه بعد',
+  complete: 'حل تدريبي مكتمل (مادة لغوية/إنسانية)',
+  failed: 'لم يُحل: فشلت المحاولة وستُعاد',
+  none: 'لم يُحل بعد',
+}
+/** حالة الحل (والفهرس الأقدم بلا state يُستنتج منه) */
+export const aiState = (p: ExamPaper): AiState | null =>
+  !p.ai ? null : p.ai.state ?? (!p.ai.file ? 'none' : !p.ai.science ? 'complete' : p.ai.verified ? 'verified' : 'pending')
+/** هل للورقة حل يُفتح؟ */
+export const hasAiFile = (p: ExamPaper) => !!p.ai?.file
 /** يجلب الحل التدريبي ويفك تشفيره */
 export async function loadAiSolution(p: ExamPaper): Promise<AiSolution> {
   const { unsealBytes } = await import('../books/library')

@@ -10,6 +10,7 @@ import type { Focus, Notebook, StudyOutput } from '../../types'
 import { ToolsPanel } from './ToolsPanel'
 import type { ToolKind } from './ToolDialog'
 import { packLabel } from './toolIcons'
+import { openPage } from '../../store/viewer'
 
 export { packLabel }
 
@@ -65,7 +66,7 @@ export function LessonStudio({ notebook, focus, activeIds, onRun, onTool, onOpen
             {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="مسح البحث"><X /></button>}
           </label>
           <ToolGroups items={items} q={q} onRun={onRun} variant="grid" />
-          {!q && p.unseen.length > 0 && <p className="hint">لم يطّلع رفيق على الصفحات {p.unseen.map((x) => num(x)).join('، ')} عند التجهيز؛ راجعها في الكتاب.</p>}
+          {!q && <PagesToRead p={p} />}
         </>
       )}
       {!q && (
@@ -77,6 +78,29 @@ export function LessonStudio({ notebook, focus, activeIds, onRun, onTool, onOpen
           <ToolsPanel notebook={notebook} activeIds={activeIds} onTool={onTool} onOpen={onOpen} part="saved" />
         </>
       )}
+    </div>
+  )
+}
+
+/** تعليمات واضحة للطالب: صفحات الدرس التي لم تدخل في الشرح الجاهز (لم تُقرأ بوضوح)، مع فتحها مباشرة في الكتاب */
+function PagesToRead({ p }: { p: LessonPack }) {
+  const added = (p.supplement ?? []).flatMap((x) => x.pages).filter((x) => !p.unseen.includes(x))
+  if (!p.unseen.length && !added.length) return null
+  return (
+    <div className="hint pages-to-read" data-testid="pages-to-read">
+      {p.unseen.length > 0 && (
+        <p>
+          <strong>اقرأ من الكتاب بنفسك:</strong> {p.unseen.length === 1 ? 'الصفحة' : 'الصفحات'} {p.unseen.map((x) => num(x)).join('، ')} من هذا الدرس لم يقرأها رفيق بوضوح (صفحات ممسوحة)، فلم تدخل في الشرح والاختبارات الجاهزة. اقرأها في الكتاب ثم اسأل المدرس الذكي عما لم تفهمه.
+        </p>
+      )}
+      {p.unseen.length > 0 && (
+        <p className="ptr-pages">
+          {p.unseen.map((x) => (
+            <button key={x} className="btn btn-sm" onClick={() => openPage({ bookId: p.bookId, page: x })}>افتح ص {num(x)}</button>
+          ))}
+        </p>
+      )}
+      {added.length > 0 && <p className="muted small">أُكمل شرح الصفحات {added.map((x) => num(x)).join('، ')} لاحقاً من صورها: تجدها في خطوات «تكملة من صفحات الكتاب» آخر الشرح.</p>}
     </div>
   )
 }

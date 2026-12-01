@@ -87,6 +87,8 @@ export interface LessonPack {
   /** صفحات قرأها النموذج من صورها، وصفحات لم يطّلع عليها (بلا نص ولم تُرفق) */
   seen: number[]
   unseen: number[]
+  /** صفحات أُكملت لاحقاً من صورها (scripts/supplement-unseen.mjs)، وما لم يُقرأ منها بوضوح (يبقى في unseen) */
+  supplement?: { pages: number[]; unclear: number[]; model: string; at: number }[]
   steps: PackStep[]
   summary: { full: string; short: string; final: string }
   guide: string

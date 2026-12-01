@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { BookOpenText, ExternalLink, KeyRound, Play, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react'
 import { AiSolutionDialog } from './AiSolutionDialog'
 import { num } from '../../lib/format'
-import { KIND_LABEL, paperBookId, paperQuestions, trustLabel, usePapers, type ExamPaper } from '../../services/study/examPapers'
+import { AI_STATE, KIND_LABEL, aiState, hasAiFile, paperBookId, paperQuestions, trustLabel, usePapers, type ExamPaper } from '../../services/study/examPapers'
 import { openPage } from '../../store/viewer'
 
 /**
@@ -30,6 +30,7 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
       <p className="muted small">
         «رسمية» فقط حين تدل الترويسة أو المصدر على ذلك؛ وغيرها أوراق تدريبية من مصادر عامة غير موثقة، لا تُنسب إلى مجلس الامتحانات. الحلول: لا نموذج إجابة رسمياً منشوراً إلا حيث يُذكر؛ وتصحيح رفيق لإجاباتك مقترح.
       </p>
+      <AiSummary papers={mine} />
       <div className="papers-filters">
         <label className="field">
           <span>السنة</span>
@@ -67,7 +68,7 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
                 {p.official ? <ShieldCheck aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />} {trustLabel(p)}
               </span>
               <small className="muted">
-                المصدر: {p.source} · الحل: {p.answers === 'official' ? 'مفتاح إجابة بترويسة رسمية' : p.answers === 'unofficial' ? 'حل منشور من المصدر (غير مؤكد الرسمية)' : p.ai ? 'حل تدريبي أعده رفيق (غير رسمي)' : 'غير متوفر (تصحيح رفيق مقترح بعد التسليم)'}
+                المصدر: {p.source} · الحل: {p.answers === 'official' ? 'مفتاح إجابة بترويسة رسمية' : p.answers === 'unofficial' ? 'حل منشور من المصدر (غير مؤكد الرسمية)' : p.ai ? AI_STATE[aiState(p)!] : 'غير متوفر (تصحيح رفيق مقترح بعد التسليم)'}
                 {p.note ? ` · ${p.note}` : ''}
               </small>
             </div>
@@ -80,9 +81,9 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
                   <KeyRound aria-hidden="true" /> الحل
                 </button>
               )}
-              {p.ai && (
-                <button className="btn btn-sm" onClick={() => setAi(p)} title="حل تدريبي أعده رفيق، ليس نموذجاً رسمياً">
-                  <Sparkles aria-hidden="true" /> حل تدريبي (رفيق)
+              {hasAiFile(p) && (
+                <button className="btn btn-sm" data-ai-state={aiState(p)!} onClick={() => setAi(p)} title={AI_STATE[aiState(p)!]}>
+                  {aiState(p) === 'pending' ? <TriangleAlert aria-hidden="true" /> : <Sparkles aria-hidden="true" />} {aiState(p) === 'pending' ? 'حل تدريبي غير متحقق منه' : 'حل تدريبي (رفيق)'}
                 </button>
               )}
               <button className="btn btn-sm btn-primary" onClick={() => onSolve(p, paperQuestions(p))}>
@@ -98,5 +99,24 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
       </ul>
       {ai && <AiSolutionDialog paper={ai} onClose={() => setAi(null)} />}
     </section>
+  )
+}
+
+/** العدد الحقيقي للحلول التدريبية لأوراق هذه المادة بلا مفتاح إجابة منشور، بحسب حالتها */
+function AiSummary({ papers }: { papers: ExamPaper[] }) {
+  const t = papers.filter((p) => p.ai)
+  if (!t.length) return null
+  const n = (st: string) => t.filter((p) => aiState(p) === st).length
+  const parts = [
+    ['verified', 'مكتمل ومتحقق منه'],
+    ['complete', 'مكتمل (مادة لغوية/إنسانية)'],
+    ['pending', 'مكتمل وينتظر التحقق'],
+    ['failed', 'فشل وسيُعاد'],
+    ['none', 'لم يُحل بعد'],
+  ].filter(([k]) => n(k))
+  return (
+    <p className="muted small ai-summary" data-testid="ai-summary">
+      حلول رفيق التدريبية لـ{num(t.length)} ورقة بلا مفتاح إجابة منشور: {parts.map(([k, l]) => `${l} ${num(n(k))}`).join(' · ')}.
+    </p>
   )
 }
