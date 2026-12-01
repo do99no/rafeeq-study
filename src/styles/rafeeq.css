@@ -416,3 +416,14 @@ button.tab { border: 0; background: none; font: inherit; font-size: 0.72rem; cur
 .dialog-start .dialog-body > * { min-width: 0; }
 .snav-group > ul, .snav-children ul, .side-tools-list, .stl-group ul { grid-template-columns: minmax(0, 1fr); }
 .snav-item, .snav-panel, .side-tools { min-width: 0; }
+@media (max-width: 700px) {
+  .admin-top { padding-bottom: 0.5rem; }
+  .admin-nav { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; overflow: visible; }
+  .admin-nav-link { justify-content: center; min-height: 44px; padding: 0.3rem 0.35rem; font-size: 0.8rem; text-align: center; white-space: normal; line-height: 1.3; }
+}
+/* الهاتف: الأقسام والتصنيفات تلتف على سطرين بدل تمرير أفقي يخفي بعضها */
+@media (max-width: 899px) {
+  .page .chips, .page .tabs, .admin-shell .tabs { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; }
+  .page .chips > *, .page .tabs > *, .admin-shell .tabs > * { flex: 0 1 auto; }
+  .page .tabs button, .page .chips .chip { min-height: 42px; }
+}
