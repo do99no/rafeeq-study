@@ -42,6 +42,16 @@ for (const e of catalog) {
   if (!existsSync(`${OUT}/${file}`)) writeFileSync(`${OUT}/${file}`, seal(buf))
   index.push({ id: e.id, subject: e.subject, title: e.title, year: e.year ?? null, session: e.session ?? null, kind: e.kind, official: e.official ?? null, source: e.source, sourceUrl: e.sourceUrl, pages, file, answers: e.answers ?? null, ...(e.note ? { note: e.note } : {}), ...(e.solutionOf ? { solutionOf: e.solutionOf } : {}) })
 }
+// حلول رفيق التدريبية (scripts/solve-papers.mjs): ملف مشفر مستقل لكل ورقة
+for (const p of index) {
+  const sf = `${W}/exams/solutions/${p.id}.json`
+  if (!existsSync(sf)) continue
+  const sol = JSON.parse(readFileSync(sf, 'utf8'))
+  const body = Buffer.from(JSON.stringify({ md: sol.md, verified: sol.verified, disputed: sol.disputed, model: sol.model, at: sol.at }))
+  const name = createHash('sha256').update(body).digest('hex').slice(0, 16) + '.bin'
+  if (!existsSync(`${OUT}/${name}`)) writeFileSync(`${OUT}/${name}`, seal(body))
+  p.ai = { file: name, verified: !!sol.verified, disputed: (sol.disputed ?? []).length, science: sol.verified !== undefined && ['الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء', 'العلوم الهندسية'].includes(p.subject) }
+}
 // مفتاح الإجابة المربوط بورقته: يظهر زراً على الورقة (رسمي فقط بدليل الترويسة)
 for (const k of index.filter((x) => x.solutionOf)) {
   const p = index.find((x) => x.id === k.solutionOf)
@@ -51,7 +61,7 @@ for (const k of index.filter((x) => x.solutionOf)) {
   p.answers = k.official && /إجاب|اجاب|تصحيح|answer|marking/i.test(k.official) ? 'official' : 'unofficial'
 }
 // ملفات لم تعد في الفهرس تُحذف
-const keep = new Set(index.map((x) => x.file))
+const keep = new Set([...index.map((x) => x.file), ...index.filter((x) => x.ai).map((x) => x.ai.file)])
 for (const f of readdirSync(OUT)) if (!keep.has(f)) rmSync(`${OUT}/${f}`)
 for (const f of readdirSync('public/exams')) if (f !== 'index.bin') rmSync(`public/exams/${f}`)
 writeFileSync('public/exams/index.bin', seal(Buffer.from(JSON.stringify(index))))

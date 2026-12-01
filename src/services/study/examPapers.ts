@@ -26,6 +26,15 @@ export interface ExamPaper {
   solution?: string
   /** هذا العنصر مفتاح إجابة لورقة أخرى: لا يظهر في القائمة بل زراً على ورقته */
   solutionOf?: string
+  /** حل تدريبي أعده رفيق (ليس نموذجاً رسمياً)؛ للعلوم: راجعه حل مستقل ثانٍ */
+  ai?: { file: string; verified: boolean; disputed: number; science: boolean }
+}
+export interface AiSolution { md: string; verified: boolean; disputed: { q: string; mine: string; why: string }[]; model: string; at: number }
+/** يجلب الحل التدريبي ويفك تشفيره */
+export async function loadAiSolution(p: ExamPaper): Promise<AiSolution> {
+  const { unsealBytes } = await import('../books/library')
+  const { apiBytes } = await import('../server/account')
+  return JSON.parse(new TextDecoder().decode(await unsealBytes(await apiBytes('/papers/' + p.ai!.file))))
 }
 export const KIND_LABEL: Record<ExamPaper['kind'], string> = { past: 'امتحان سابق', mock: 'امتحان تجريبي', model: 'نموذج امتحان', practice: 'ورقة تدريب' }
 export const trustLabel = (p: ExamPaper) => (p.official ? 'رسمية (بدليل الترويسة أو المصدر)' : p.kind === 'model' ? 'نموذج غير رسمي' : 'ورقة تدريبية — المصدر غير موثق')

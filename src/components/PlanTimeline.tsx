@@ -26,7 +26,8 @@ export function PlanTimeline() {
   const total = Math.round((at(TARGET.exam) - at(start)) / DAY)
   const learn = Math.round((at(TARGET.finish) - at(start)) / DAY) + 1
   const learnLeft = Math.max(1, Math.round((at(TARGET.finish) - at(today)) / DAY) + 1)
-  const prep = Math.round((at(TARGET.exam) - at(TARGET.finish)) / DAY) - 1
+  const end = plan.feasible ? TARGET.finish : plan.projectedFinish > TARGET.finish ? plan.projectedFinish : TARGET.finish
+  const prep = Math.max(0, Math.round((at(TARGET.exam) - at(end)) / DAY) - 1)
   // مرحلة الاستعداد: مراجعة شاملة، ثم امتحانات سابقة بزمن، ثم علاج نقاط الضعف (تتداخل أسبوعياً)
   const review = Math.round(prep * 0.4)
   const past = Math.round(prep * 0.35)
@@ -41,7 +42,7 @@ export function PlanTimeline() {
       <ul className="ptl-phases">
         <li><b>{num(total)}</b> يوماً من البداية حتى الامتحانات</li>
         <li><b>{num(learn)}</b> يوماً لإنهاء المنهج (حتى {fmt(TARGET.finish)})، بقي منها {num(learnLeft)}</li>
-        <li><b>{num(prep)}</b> يوماً للاستعداد في فبراير ومارس: مراجعة {num(review)}، وامتحانات الشهادة السابقة {num(past)}، وعلاج نقاط الضعف {num(weak)}</li>
+        <li><b>{num(prep)}</b> يوماً للاستعداد بعد إنهاء المنهج{end !== TARGET.finish ? ` المتوقع في ${fmt(end)}` : ' (فبراير ومارس)'}: مراجعة {num(review)}، وامتحانات الشهادة السابقة {num(past)}، وعلاج نقاط الضعف {num(weak)}</li>
         <li>
           الدراسة الفعلية المطلوبة يومياً: <b>{hours(plan.perDay)}</b> في جلسات {num(SESSION_MIN)} دقيقة بينها استراحات {num(BREAK_MIN)} دقائق، مع نوم {num(SLEEP_H)} ساعات ووجبات ساعة واحدة (الحد الواقعي للدراسة المركزة {hours(MAX_STUDY_MIN)} من {num(24 - SLEEP_H - MEALS_H)} ساعة يقظة).
           {!plan.feasible && <> لإنهاء المنهج كله في الموعد يلزم {hours(plan.requiredPerDay)} يومياً، وهو أكثر من الواقعي؛ بهذه الوتيرة ينتهي في {fmt(plan.projectedFinish)}. نتائج تحديد المستوى تختصر ما أتقنه الطالب، فيقترب الموعد.</>}

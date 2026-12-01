@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { BookOpenText, ExternalLink, KeyRound, Play, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { BookOpenText, ExternalLink, KeyRound, Play, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react'
+import { AiSolutionDialog } from './AiSolutionDialog'
 import { num } from '../../lib/format'
 import { KIND_LABEL, paperBookId, paperQuestions, trustLabel, usePapers, type ExamPaper } from '../../services/study/examPapers'
 import { openPage } from '../../store/viewer'
@@ -14,6 +15,7 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
   const [year, setYear] = useState('')
   const [kind, setKind] = useState('')
   const [trust, setTrust] = useState('')
+  const [ai, setAi] = useState<ExamPaper | null>(null)
   if (all === null) return <p className="thinking">يُحمَّل فهرس أوراق الامتحانات…</p>
   const mine = all.filter((p) => (!subject || p.subject === subject) && !p.solutionOf)
   if (!mine.length) return <p className="muted">لا أوراق امتحانات محفوظة لهذه المادة بعد. أوراق امتحان أبريل 2020 من موقع حكومي أدناه.</p>
@@ -65,7 +67,7 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
                 {p.official ? <ShieldCheck aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />} {trustLabel(p)}
               </span>
               <small className="muted">
-                المصدر: {p.source} · الحل: {p.answers === 'official' ? 'مفتاح إجابة بترويسة رسمية' : p.answers === 'unofficial' ? 'حل منشور من المصدر (غير مؤكد الرسمية)' : 'غير متوفر (تصحيح رفيق مقترح بعد التسليم)'}
+                المصدر: {p.source} · الحل: {p.answers === 'official' ? 'مفتاح إجابة بترويسة رسمية' : p.answers === 'unofficial' ? 'حل منشور من المصدر (غير مؤكد الرسمية)' : p.ai ? 'حل تدريبي أعده رفيق (غير رسمي)' : 'غير متوفر (تصحيح رفيق مقترح بعد التسليم)'}
                 {p.note ? ` · ${p.note}` : ''}
               </small>
             </div>
@@ -76,6 +78,11 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
               {sol(p) && (
                 <button className="btn btn-sm" onClick={() => openPage({ bookId: paperBookId(sol(p)!), page: 1 })} title="افتحه بعد أن تحل الورقة">
                   <KeyRound aria-hidden="true" /> الحل
+                </button>
+              )}
+              {p.ai && (
+                <button className="btn btn-sm" onClick={() => setAi(p)} title="حل تدريبي أعده رفيق، ليس نموذجاً رسمياً">
+                  <Sparkles aria-hidden="true" /> حل تدريبي (رفيق)
                 </button>
               )}
               <button className="btn btn-sm btn-primary" onClick={() => onSolve(p, paperQuestions(p))}>
@@ -89,6 +96,7 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
         ))}
         {!shown.length && <li className="muted">لا أوراق بهذه التصفية.</li>}
       </ul>
+      {ai && <AiSolutionDialog paper={ai} onClose={() => setAi(null)} />}
     </section>
   )
 }

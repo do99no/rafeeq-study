@@ -26,8 +26,8 @@ export const SESSION_MIN = 50
 export const BREAK_MIN = 10
 /** ما يتسع له اليوم نظرياً بعد النوم والوجبات والفواصل (للعرض فقط) */
 export const AWAKE_STUDY_MIN = Math.floor(((24 - SLEEP_H - MEALS_H) * 60 * SESSION_MIN) / (SESSION_MIN + BREAK_MIN))
-/** أقصى دراسة مركزة واقعية في اليوم: 8 ساعات (لا تُحسب كل ساعات اليقظة دراسة مركزة) */
-export const MAX_STUDY_MIN = 8 * 60
+/** الدراسة الفعلية المعتمدة يومياً: 10 ساعات (12 جلسة 50/10 = 12 ساعة بالاستراحات، من 15 ساعة يقظة بعد نوم 8 ووجبات ساعة) */
+export const MAX_STUDY_MIN = 10 * 60
 const DAY = 86400_000
 const SCIENCE = /رياضيات|فيزياء|كيمياء|هندسية|أحياء/
 
