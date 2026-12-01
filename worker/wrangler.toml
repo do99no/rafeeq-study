@@ -24,3 +24,8 @@ crons = ["0 0 * * *"]
 # وما زاد يُرفض ولا يُفوتر. لا تستخدم Cloudflare محتوى Workers AI لتدريب النماذج.
 [ai]
 binding = "AI"
+
+# ملفات أوراق الامتحانات المشفرة (worker/papers.mjs)
+[[kv_namespaces]]
+binding = "EXAMS"
+id = "f326f380822249d896e541b98f02b968"

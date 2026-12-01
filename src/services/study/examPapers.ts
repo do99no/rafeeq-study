@@ -3,8 +3,8 @@ import { subjectAllowed } from '../../lib/subjects'
 import { hasPdf, putPdf } from '../books/db'
 
 /**
- * أوراق امتحانات الشهادة السودانية والتدريب: ملفات PDF مشفرة بمفتاح المكتبة في exams/ على الموقع،
- * وفهرسها exams/index.bin. تُفتح في عارض الكتب نفسه بمعرّف ex-<id>، وتُحل في وضع الامتحان.
+ * أوراق امتحانات الشهادة السودانية والتدريب: ملفات PDF مشفرة بمفتاح المكتبة في Workers KV (تُعطى بجلسة فقط)،
+ * وفهرسها exams/index.bin على الموقع. تُفتح في عارض الكتب نفسه بمعرّف ex-<id>، وتُحل في وضع الامتحان.
  * التصنيف صريح: «رسمية» فقط بدليل (ترويسة مجلس الامتحانات أو مصدر حكومي)، وغيرها «تدريبية — المصدر غير موثق».
  */
 export interface ExamPaper {
@@ -22,6 +22,10 @@ export interface ExamPaper {
   file: string
   answers: 'official' | 'unofficial' | null
   note?: string
+  /** مفتاح إجابة هذه الورقة (عنصر مستقل في الفهرس) */
+  solution?: string
+  /** هذا العنصر مفتاح إجابة لورقة أخرى: لا يظهر في القائمة بل زراً على ورقته */
+  solutionOf?: string
 }
 export const KIND_LABEL: Record<ExamPaper['kind'], string> = { past: 'امتحان سابق', mock: 'امتحان تجريبي', model: 'نموذج امتحان', practice: 'ورقة تدريب' }
 export const trustLabel = (p: ExamPaper) => (p.official ? 'رسمية (بدليل الترويسة أو المصدر)' : p.kind === 'model' ? 'نموذج غير رسمي' : 'ورقة تدريبية — المصدر غير موثق')
@@ -52,6 +56,7 @@ export function usePapers(): ExamPaper[] | null {
 }
 export const paperBookId = (p: ExamPaper) => `ex-${p.id}`
 export const paperOf = (bookId: string) => (bookId.startsWith('ex-') ? papers?.find((p) => paperBookId(p) === bookId) : undefined)
+export const solutionOf = (p: ExamPaper) => (p.solution ? papers?.find((x) => x.id === p.solution) : undefined)
 
 /** ملف الورقة على هذا الجهاز (يُنزَّل ويُفك تشفيره مرة واحدة) */
 export async function ensurePaperPdf(bookId: string): Promise<boolean> {
@@ -59,8 +64,10 @@ export async function ensurePaperPdf(bookId: string): Promise<boolean> {
   await load()
   const p = paperOf(bookId)
   if (!p) return false
-  const { fetchSealed } = await import('../books/library')
-  await putPdf(bookId, new Blob([await fetchSealed('exams/' + p.file)], { type: 'application/pdf' }))
+  // الملف من الخادم بجلسة الطالب (ليس منشوراً على الموقع)، ثم يُفك تشفيره على الجهاز
+  const { unsealBytes } = await import('../books/library')
+  const { apiBytes } = await import('../server/account')
+  await putPdf(bookId, new Blob([await unsealBytes(await apiBytes('/papers/' + p.file))], { type: 'application/pdf' }))
   return true
 }
 

@@ -3,6 +3,7 @@
  * ويدير حسابات الطالبين وبياناتهما ووقت الدراسة ولوحة المسؤول عند ربط قاعدة D1.
  */
 import * as activity from './activity.mjs'
+import * as papers from './papers.mjs'
 import * as admin from './admin.mjs'
 import * as auth from './auth.mjs'
 import * as data from './data.mjs'
@@ -163,6 +164,8 @@ async function accounts(request, env, url) {
   if (m === 'POST' && p === '/track/end') return J(await track.end(request, env, await jsonBody(request)))
   if (m === 'POST' && p === '/track/events') return J(await track.events(request, env, await jsonBody(request, 200_000)))
   if (m === 'GET' && p === '/plan') return J(await track.ownPlan(request, env))
+  const pf = p.match(/^\/papers\/([^/]+)$/)
+  if (pf && m === 'GET') return await papers.file(request, env, pf[1])
   if (m === 'POST' && p === '/presence/beat') return J(await activity.beat(request, env, await jsonBody(request)))
   if (m === 'GET' && p === '/admin/activity') return J(await activity.overview(request, env))
   if (m === 'GET' && p === '/lessons') return J(await lessons.index(request, env))
@@ -205,7 +208,7 @@ async function accounts(request, env, url) {
 
 async function handle(request, env, ctx) {
   const url = new URL(request.url)
-  if (/^\/(auth|data|track|plan|admin|lessons|placement|presence)(\/|$)/.test(url.pathname)) {
+  if (/^\/(auth|data|track|plan|admin|lessons|placement|presence|papers)(\/|$)/.test(url.pathname)) {
     const res = await accounts(request, env, url)
     if (res) return res
     throw new HttpError(404, 'not_found')

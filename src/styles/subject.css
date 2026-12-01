@@ -159,3 +159,6 @@
 .paper-ok { background: var(--teal-soft); color: var(--teal); }
 .paper-warn { background: var(--gold-soft); color: var(--gold-ink); }
 .paper-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.plan-timeline h2 { display: flex; align-items: center; gap: 0.45rem; margin: 0; }
+.plan-timeline h2 svg { color: var(--brand); }
+.ptl-phases { margin: 0; padding-inline-start: 1.1rem; display: grid; gap: 0.35rem; }

@@ -1,6 +1,7 @@
 import { CalendarDays } from 'lucide-react'
 import { Crumbs } from '../components/Crumbs'
 import { IntensivePlan } from '../components/IntensivePlan'
+import { PlanTimeline } from '../components/PlanTimeline'
 import { PlanCard } from '../components/PlanCard'
 import { EmptyState } from '../components/EmptyState'
 import { useIntensive } from '../services/study/intensiveData'
@@ -18,6 +19,7 @@ export default function Plan() {
           <CalendarDays aria-hidden="true" /> خطة الدراسة
         </h1>
       </header>
+      <PlanTimeline />
       <IntensivePlan />
       <PlanCard />
       {!plan && !admin?.plan && <EmptyState icon={CalendarDays} title="لا خطة بعد" text="تُبنى خطتك بعد اختبار تحديد المستوى وتجهيز كتب المنهج على جهازك." />}

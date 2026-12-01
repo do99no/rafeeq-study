@@ -46,6 +46,13 @@ async function unseal(code: string, buf: ArrayBuffer) {
   }
 }
 
+/** فك تشفير ملف بمفتاح المكتبة */
+export async function unsealBytes(buf: ArrayBuffer) {
+  const code = savedCode()
+  if (!code) throw new Error('code')
+  return unseal(code, buf)
+}
+
 /** ملف مشفر بمفتاح المكتبة نفسه من مسار على الموقع (مثل أوراق الامتحانات في exams/) */
 export async function fetchSealed(path: string): Promise<ArrayBuffer> {
   const code = savedCode()

@@ -9,7 +9,9 @@ import { lessonStates, usePlacement } from './placement'
 import { useSubjectProgress } from './progressData'
 
 /** الموعد المستهدف لإنهاء المنهج، وموعد الامتحانات (بداية أبريل 2027) */
-export const TARGET = { finish: '2027-01-28', exam: '2027-04-01' }
+/** بداية الدراسة الفعلية، وإنهاء المنهج، وموعد الامتحان التخطيطي (افتراضي: لا موعد رسمي معلن) */
+export const TARGET = { start: '2026-12-02', finish: '2027-01-28', exam: '2027-04-01', examAssumed: true }
+const later = (a: string, b: string) => (a > b ? a : b)
 const PAST = new Set(EXTERNAL_PAPERS.filter((p) => p.kind === 'past').map((p) => p.subject))
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10)
 
@@ -46,13 +48,13 @@ export function useIntensive(): { plan: IntensivePlan | null; preparing: boolean
       }),
     )
     const weak = new Set(progress.filter((p) => (p.mastery !== null && p.mastery < 60) || p.openMistakes >= 2).map((p) => p.subject))
-    return buildIntensive({ lessons, start: saved?.start ?? iso(Date.now()), finish: saved?.finish ?? TARGET.finish, exam: saved?.exam ?? TARGET.exam, baselineMin: saved?.baselineMin, weakSubjects: weak, pastExams: PAST })
+    return buildIntensive({ lessons, start: saved?.start ?? later(iso(Date.now()), TARGET.start), finish: saved?.finish ?? TARGET.finish, exam: saved?.exam ?? TARGET.exam, baselineMin: saved?.baselineMin, weakSubjects: weak, pastExams: PAST })
   }, [progress, ready, placement, docs, saved?.start, saved?.finish, saved?.exam, saved?.baselineMin])
 
   // خط الأساس يوم البدء الفعلي: بعد فهرسة كل الكتب كي يمثل المنهج كاملاً
   useEffect(() => {
     if (!student || !plan || saved || setup.phase !== 'done') return
-    actions.setSettings({ intensive: { start: plan.today, finish: TARGET.finish, exam: TARGET.exam, baselineMin: plan.remainingMin } })
+    actions.setSettings({ intensive: { start: later(plan.today, TARGET.start), finish: TARGET.finish, exam: TARGET.exam, baselineMin: plan.remainingMin } })
   }, [student, plan, saved, setup.phase])
   // مهام اليوم مثبتة مرة في اليوم
   useEffect(() => {

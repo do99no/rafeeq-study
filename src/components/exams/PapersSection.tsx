@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpenText, ExternalLink, Play, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { BookOpenText, ExternalLink, KeyRound, Play, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { num } from '../../lib/format'
 import { KIND_LABEL, paperBookId, paperQuestions, trustLabel, usePapers, type ExamPaper } from '../../services/study/examPapers'
 import { openPage } from '../../store/viewer'
@@ -10,11 +10,12 @@ import { openPage } from '../../store/viewer'
  */
 export function PapersSection({ subject, onSolve }: { subject?: string; onSolve: (p: ExamPaper, questions: ReturnType<typeof paperQuestions>) => void }) {
   const all = usePapers()
+  const sol = (p: ExamPaper) => (p.solution ? all?.find((x) => x.id === p.solution) : undefined)
   const [year, setYear] = useState('')
   const [kind, setKind] = useState('')
   const [trust, setTrust] = useState('')
   if (all === null) return <p className="thinking">يُحمَّل فهرس أوراق الامتحانات…</p>
-  const mine = all.filter((p) => !subject || p.subject === subject)
+  const mine = all.filter((p) => (!subject || p.subject === subject) && !p.solutionOf)
   if (!mine.length) return <p className="muted">لا أوراق امتحانات محفوظة لهذه المادة بعد. أوراق امتحان أبريل 2020 من موقع حكومي أدناه.</p>
   const years = [...new Set(mine.map((p) => p.year).filter((y): y is number => !!y))].sort((a, b) => b - a)
   const kinds = [...new Set(mine.map((p) => p.kind))]
@@ -64,7 +65,7 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
                 {p.official ? <ShieldCheck aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />} {trustLabel(p)}
               </span>
               <small className="muted">
-                المصدر: {p.source} · الحل: {p.answers === 'official' ? 'نموذج إجابة منشور مع الورقة' : p.answers === 'unofficial' ? 'إجابات منشورة غير رسمية' : 'غير متوفر (تصحيح رفيق مقترح بعد التسليم)'}
+                المصدر: {p.source} · الحل: {p.answers === 'official' ? 'مفتاح إجابة بترويسة رسمية' : p.answers === 'unofficial' ? 'حل منشور من المصدر (غير مؤكد الرسمية)' : 'غير متوفر (تصحيح رفيق مقترح بعد التسليم)'}
                 {p.note ? ` · ${p.note}` : ''}
               </small>
             </div>
@@ -72,6 +73,11 @@ export function PapersSection({ subject, onSolve }: { subject?: string; onSolve:
               <button className="btn btn-sm" onClick={() => openPage({ bookId: paperBookId(p), page: 1 })}>
                 <BookOpenText aria-hidden="true" /> اقرأ الورقة
               </button>
+              {sol(p) && (
+                <button className="btn btn-sm" onClick={() => openPage({ bookId: paperBookId(sol(p)!), page: 1 })} title="افتحه بعد أن تحل الورقة">
+                  <KeyRound aria-hidden="true" /> الحل
+                </button>
+              )}
               <button className="btn btn-sm btn-primary" onClick={() => onSolve(p, paperQuestions(p))}>
                 <Play aria-hidden="true" /> حلّ الورقة
               </button>

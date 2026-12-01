@@ -92,6 +92,15 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
   return j as T
 }
 
+/** ملف ثنائي من الخادم بجلسة الطالب (مثل أوراق الامتحانات المشفرة) */
+export async function apiBytes(path: string): Promise<ArrayBuffer> {
+  const url = base()
+  if (!url) throw new ServerError('no_server', 0)
+  const res = await fetch(url + path, { headers: state.session ? { authorization: `Bearer s:${state.session.token}` } : {} })
+  if (!res.ok) throw new ServerError('server', res.status)
+  return res.arrayBuffer()
+}
+
 /** يحدد الوضع عند فتح التطبيق. الحالة المحفوظة تسمح بالعمل دون اتصال. */
 export async function initAccounts() {
   if (!base()) return set({ mode: state.session ? 'accounts' : 'local' })

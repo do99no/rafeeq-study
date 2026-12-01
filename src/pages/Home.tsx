@@ -49,7 +49,7 @@ export function Home() {
         </div>
         {examDays !== null && examDays > 0 && (
           <span className="exam-pill" title={`الامتحانات ${new Date(examDate + 'T00:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}`}>
-            باقٍ <b>{num(examDays)}</b> يوماً على الامتحانات
+            باقٍ <b>{num(examDays)}</b> يوماً على الامتحانات{!adminPlan?.plan?.examDate && !data.settings.examDate ? ' (موعد تخطيطي)' : ''}
           </span>
         )}
       </header>
