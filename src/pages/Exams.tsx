@@ -5,7 +5,8 @@ import { normalize } from '../lib/arabic'
 import { toolData, usePacks } from '../services/study/lessonPack'
 import { num } from '../lib/format'
 import { notebookFor } from '../lib/study'
-import { Link } from '../router'
+import { go, Link } from '../router'
+import { Crumbs } from '../components/Crumbs'
 import { useDocs } from '../services/books/process'
 import { buildExam, coverage, EXAM_SOURCES, EXTERNAL_PAPERS, externalExam, GUIDE_2025, lessonOf, type ExamSource } from '../services/study/exams'
 import { LEVEL_ASK, makeQuiz, QUESTION_TYPES, StudyError } from '../services/study/generate'
@@ -631,23 +632,25 @@ const TABS = [
   { id: 'bank', label: 'بنك الأسئلة', icon: Database },
 ] as const
 
-export default function Exams() {
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('assess')
+export default function Exams({ tab: t0 }: { tab?: string }) {
+  const tab = TABS.find((t) => t.id === t0)?.id ?? 'assess'
+  const setTab = (id: string) => go(`/exams/${id}`)
   const [running, setRunning] = useState<QuizOutput | null>(null)
   return (
     <div className="page">
       <header className="page-head">
+        <Crumbs items={[{ label: 'الاختبارات والامتحانات', to: '/exams' }, { label: TABS.find((t) => t.id === tab)!.label }]} />
         <h1>
-          <BookOpenCheck aria-hidden="true" /> الامتحانات والتدريب
+          <BookOpenCheck aria-hidden="true" /> الاختبارات والامتحانات
         </h1>
       </header>
       {running ? (
         <ExamRunner key={running.id} output={running} onClose={() => setRunning(null)} />
       ) : (
         <>
-          <nav className="tabs" aria-label="أقسام التدريب">
+          <nav className="tabs" role="tablist" aria-label="أقسام التدريب">
             {TABS.map((t) => (
-              <button key={t.id} className={tab === t.id ? 'on' : ''} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
+              <button key={t.id} className={tab === t.id ? 'on' : ''} role="tab" aria-selected={tab === t.id} aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
                 <t.icon aria-hidden="true" /> {t.label}
               </button>
             ))}

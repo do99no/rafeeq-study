@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { GraduationCap, Search, Sparkles, WandSparkles, X } from 'lucide-react'
+import { GraduationCap, Search, Sparkles, X } from 'lucide-react'
 import { normAr, queueAction, toolItems, type LessonAction } from '../lib/lessonActions'
 import { num } from '../lib/format'
 import { go } from '../router'
@@ -39,18 +39,13 @@ export function SidebarTools({ path, onDone }: { path: string; onDone?: () => vo
     if (here !== nb.id) go(`/notebooks/${nb.id}`)
   }
   return (
-    <section className="side-tools" aria-labelledby="side-tools-h">
-      <h2 id="side-tools-h"><WandSparkles aria-hidden="true" /> أدوات الدرس</h2>
+    <section className="side-tools" aria-label={`أدوات درس: ${f?.title ?? ""}`}>
       {!f ? (
         <p className="side-tools-hint">افتح درساً من «المواد» لتظهر هنا كل أدواته: الشرح والملخص والخريطة الذهنية وكل طرق الشرح والاختبارات.</p>
       ) : (
         <>
-          <button className="side-tools-lesson" onClick={() => { onDone?.(); if (here !== nb.id) go(`/notebooks/${nb.id}`) }} title="افتح الدرس">
-            <small>{here === nb.id ? 'الدرس المفتوح' : `آخر درس · ${nb.title}`}</small>
-            <strong>{f.title}</strong>
-          </button>
           {!p ? (
-            <p className="side-tools-hint">{f.sectionId ? 'يُحمَّل محتوى الدرس الجاهز… إن لم يظهر فلم يُجهَّز بعد، وافتح الدرس واسأل رفيق عنه مباشرة.' : 'افتح الدرس واسأل رفيق عنه مباشرة.'}</p>
+            <p className="side-tools-hint">{docs[f.bookId]?.sections.find((s) => s.id === f.sectionId)?.level === 1 ? 'هذه وحدة كاملة: اختر درساً منها في قائمة «الدروس» لتظهر هنا أدواته، أو اسأل رفيق عن الوحدة مباشرة.' : f.sectionId ? 'يُحمَّل محتوى الدرس الجاهز… إن لم يظهر فلم يُجهَّز بعد، وافتح الدرس واسأل رفيق عنه مباشرة.' : 'افتح الدرس واسأل رفيق عنه مباشرة.'}</p>
           ) : (
             <>
               <p className="side-tools-tag"><Sparkles aria-hidden="true" /> من إعداد رفيق ولم يراجعه معلم</p>

@@ -27,11 +27,12 @@ const Review = lazy(() => import('./pages/Review'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Progress = lazy(() => import('./pages/Progress'))
 const Exams = lazy(() => import('./pages/Exams'))
+const Plan = lazy(() => import('./pages/Plan'))
 const Placement = lazy(() => import('./pages/Placement'))
 const PageViewer = lazy(() => import('./components/PageViewer'))
 const AdminApp = lazy(() => import('./pages/Admin'))
 
-const TITLES: Record<string, string> = { '/notebooks': 'المواد والدفاتر', '/library': 'الكتب', '/review': 'المراجعة', '/progress': 'التقدم', '/exams': 'الامتحانات والتدريب', '/settings': 'الإعدادات', '/placement': 'تحديد المستوى' }
+const TITLES: Record<string, string> = { '/notebooks': 'المواد والدفاتر', '/library': 'الكتب', '/review': 'المراجعة', '/progress': 'التقدم', '/exams': 'الامتحانات والتدريب', '/settings': 'الإعدادات', '/placement': 'تحديد المستوى', '/plan': 'خطة الدراسة' }
 
 function useDisplaySettings() {
   const { theme, textSize } = useStore((s) => s.data.settings)
@@ -42,7 +43,7 @@ function useDisplaySettings() {
     const apply = () => {
       const dark = theme === 'dark' || (theme === 'auto' && mq.matches)
       root.dataset.theme = dark ? 'dark' : 'light'
-      document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0e0c1b' : '#f3f1fb')
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#1a1626' : '#f7f3ec')
     }
     apply()
     mq.addEventListener('change', apply)
@@ -97,7 +98,7 @@ function StudentApp() {
   useEffect(() => {
     if (!student) return
     const book = books.find((b) => b.id === (viewer?.bookId ?? focus?.bookId))
-    setStudying(!!notebookId || !!viewer || path === '/review' || path === '/exams', book ? { subject: book.subject, bookId: book.id, book: book.title, lesson: viewer ? undefined : focus?.title } : undefined)
+    setStudying(!!notebookId || !!viewer || path.startsWith('/review') || path.startsWith('/exams'), book ? { subject: book.subject, bookId: book.id, book: book.title, lesson: viewer ? undefined : focus?.title } : undefined)
   }, [student, notebookId, viewer, path, focus, books])
   useEffect(() => {
     if (!student || !viewer) return
@@ -105,7 +106,7 @@ function StudentApp() {
     logEvent('read_page', `ص ${viewer.page}`, { bookId: viewer.bookId, book: books.find((b) => b.id === viewer.bookId)?.title })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [student, viewer?.bookId, viewer?.page])
-  const title = notebookTitle ?? TITLES[path]
+  const title = notebookTitle ?? TITLES[path] ?? TITLES[path.split('/').slice(0, 2).join('/')]
   useEffect(() => {
     document.title = title ? `${title} | رفيق` : 'رفيق | مساعدك الدراسي'
   }, [title])
@@ -121,12 +122,14 @@ function StudentApp() {
     <Notebooks />
   ) : path === '/library' ? (
     <Library />
-  ) : path === '/exams' ? (
-    <Exams />
+  ) : path === '/exams' || path.startsWith('/exams/') ? (
+    <Exams tab={path.split('/')[2]} />
   ) : path === '/placement' ? (
     <Placement />
-  ) : path === '/review' ? (
-    <Review />
+  ) : path === '/review' || path.startsWith('/review/') ? (
+    <Review kind={path.split('/')[2]} />
+  ) : path === '/plan' ? (
+    <Plan />
   ) : path === '/progress' ? (
     <Progress />
   ) : path === '/settings' ? (

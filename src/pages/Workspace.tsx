@@ -16,6 +16,8 @@ import { useAI } from '../services/ai/manager'
 import { isSearchable, useDocs } from '../services/books/process'
 import { buildVectors } from '../services/rag/search'
 import { Link } from '../router'
+import { Crumbs } from '../components/Crumbs'
+import { ASK_EVENT, nav, useNav } from '../lib/navState'
 import { actions, chatOf, useData } from '../store/store'
 import type { StudyOutput } from '../types'
 import { MODE_TOOLS, packOf, syncPacks, unitOf, unitTools, type LessonPack, type PackTool } from '../services/study/lessonPack'
@@ -51,7 +53,9 @@ export default function Workspace({ id }: { id: string }) {
   const docs = useDocs()
   const ai = useAI()
   const isWide = useWide()
-  const inSidebar = useSidebar()
+  const navRail = useNav().collapsed
+  // أدوات الدرس في القائمة الجانبية الرئيسية إن كانت ظاهرة وموسّعة، وإلا هنا في مساحة المادة
+  const inSidebar = useSidebar() && !navRail
   const [off, setOff] = useState<string[]>([])
   /** الهاتف: «الدرس» (أدواته ودروسه) أو «اسأل رفيق». طلب منتظر من صفحة أخرى يفتح المحادثة */
   const [tab, setTab] = useState<'lesson' | 'chat'>(() => (hasAsk(id) ? 'chat' : 'lesson'))
@@ -82,6 +86,12 @@ export default function Workspace({ id }: { id: string }) {
     return () => (clearTimeout(t), off())
   }, [id])
   useEffect(() => onAsk(() => { if (hasAsk(id)) setTab('chat') }), [id])
+  // «اسأل رفيق» من القائمة: المحادثة هنا
+  useEffect(() => {
+    const f = () => { setTab('chat'); setTimeout(() => document.querySelector<HTMLTextAreaElement>('.chat textarea, .ws textarea')?.focus(), 50) }
+    addEventListener(ASK_EVENT, f)
+    return () => removeEventListener(ASK_EVENT, f)
+  }, [])
   useEffect(() => {
     if (exists) actions.touchNotebook(id)
     // محتوى الدروس الجاهز الأحدث من الخادم
@@ -176,14 +186,14 @@ export default function Workspace({ id }: { id: string }) {
         <div className="ws-title">
           <span className="spine" aria-hidden="true" />
           <div>
+            <Crumbs items={[{ label: 'المواد', to: '/notebooks' }, { label: notebook.title }, ...(notebook.focus ? [{ label: notebook.focus.title }] : [])]} />
             <h1>{notebook.title}</h1>
-            <p className="muted">{notebook.subject}</p>
           </div>
         </div>
         <div className="ws-head-actions">
           {isWide && (
-            <button className="icon-btn" onClick={toggleSide} aria-pressed={sideOff} aria-label={sideOff ? 'إظهار المصادر والدروس' : 'إخفاء المصادر لتوسيع المساحة'} title={sideOff ? 'إظهار المصادر والدروس' : 'إخفاء المصادر لتوسيع المساحة'}>
-              {sideOff ? <PanelRightOpen /> : <PanelRightClose />}
+            <button className="btn btn-sm ws-side-toggle" onClick={toggleSide} aria-pressed={!sideOff} title={sideOff ? 'إظهار قائمة الدروس' : 'إخفاء قائمة الدروس لتوسيع المحادثة'}>
+              {sideOff ? <PanelRightOpen aria-hidden="true" /> : <PanelRightClose aria-hidden="true" />} {sideOff ? 'إظهار الدروس' : 'إخفاء الدروس'}
             </button>
           )}
           <button className="icon-btn" onClick={() => setDialog('edit')} aria-label="تعديل الدفتر" title="تعديل الدفتر">
@@ -200,8 +210,13 @@ export default function Workspace({ id }: { id: string }) {
 
       {!isWide && (
         <div className="ws-tabs segmented" role="tablist" aria-label="أقسام الدفتر">
-          <button role="tab" aria-selected={tab === 'lesson'} onClick={() => setTab('lesson')}>
-            <WandSparkles aria-hidden="true" /> {inSidebar ? 'الدروس' : 'الدرس وأدواته'}
+          {!inSidebar && (
+            <button role="tab" aria-selected={tab === 'lesson' && sideTab === 'tools'} onClick={() => (setTab('lesson'), setSideTab('tools'))}>
+              <WandSparkles aria-hidden="true" /> أدوات الدرس
+            </button>
+          )}
+          <button role="tab" aria-selected={tab === 'lesson' && (inSidebar || sideTab === 'lessons')} onClick={() => (setTab('lesson'), setSideTab('lessons'))}>
+            <BookMarked aria-hidden="true" /> الدروس
           </button>
           <button role="tab" aria-selected={tab === 'chat'} onClick={() => setTab('chat')}>
             <MessagesSquare aria-hidden="true" /> اسأل رفيق
@@ -210,7 +225,7 @@ export default function Workspace({ id }: { id: string }) {
       )}
       {((isWide && !sideOff) || (!isWide && tab === 'lesson')) && (
         <aside className="ws-side ws-menu" aria-label="الدرس وأدواته">
-          {!inSidebar && <div className="side-tabs segmented" role="tablist" aria-label="القائمة">
+          {!inSidebar && isWide && <div className="side-tabs segmented" role="tablist" aria-label="القائمة">
             <button role="tab" aria-selected={sideTab === 'tools'} onClick={() => setSideTab('tools')}>
               <WandSparkles aria-hidden="true" /> أدوات الدرس
             </button>
@@ -222,7 +237,7 @@ export default function Workspace({ id }: { id: string }) {
           {sideTab === 'tools' && !inSidebar ? tools : sources}
         </aside>
       )}
-      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => { if (inSidebar) return void document.querySelector<HTMLInputElement>('.sidebar .studio-search input')?.focus(); setSideTab('tools'); if (isWide) { if (sideOff) toggleSide() } else setTab('lesson') }} onPack={openPack} onModes={(p) => setModes({ p })} />}
+      {(isWide || tab === 'chat') && <ChatPanel key={chatOf(notebook)} notebook={notebook} books={books} activeIds={activeIds} onAddSource={addSource} onOpenOutput={(o) => setOutputId(o.id)} onTools={() => { if (inSidebar) { nav.setOpen('lesson-ws', true); return void setTimeout(() => document.querySelector<HTMLInputElement>('.sidebar .side-tools .studio-search input')?.focus(), 60) } setSideTab('tools'); if (isWide) { if (sideOff) toggleSide() } else setTab('lesson') }} onPack={openPack} onModes={(p) => setModes({ p })} />}
 
       {dialog === 'add' && <AddSourceDialog notebook={notebook} onClose={() => setDialog(null)} />}
       {dialog === 'edit' && <NotebookForm notebook={notebook} onClose={() => setDialog(null)} />}

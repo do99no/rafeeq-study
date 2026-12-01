@@ -4,7 +4,8 @@ import { ConfirmDialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { ago, num } from '../lib/format'
 import { outputDetail, outputMeta } from '../lib/outputs'
-import { Link } from '../router'
+import { go, Link } from '../router'
+import { Crumbs } from '../components/Crumbs'
 import { actions, useData } from '../store/store'
 import type { OutputKind, StudyOutput } from '../types'
 
@@ -20,9 +21,10 @@ const TABS: { kind: OutputKind; label: string; empty: string }[] = [
 ]
 const ACTION: Record<OutputKind, string> = { cards: 'ابدأ المراجعة', summary: 'اقرأ الملخص', quiz: 'ابدأ الاختبار', mindmap: 'افتح الخريطة', note: 'افتح الملاحظة', compare: 'اقرأ المقارنة' }
 
-export default function Review() {
+export default function Review({ kind: k0 }: { kind?: string }) {
   const { outputs, attempts, notebooks } = useData()
-  const [kind, setKind] = useState<OutputKind>('cards')
+  const kind: OutputKind = (TABS.find((t) => t.kind === k0)?.kind ?? 'cards')
+  const setKind = (k: OutputKind) => go(`/review/${k}`)
   const [openId, setOpenId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<StudyOutput | null>(null)
 
@@ -33,11 +35,12 @@ export default function Review() {
   return (
     <div className="page">
       <header className="page-head">
-        <h1>المراجعة</h1>
+        <Crumbs items={[{ label: 'المراجعة والبطاقات', to: '/review' }, { label: tab.label }]} />
+        <h1>المراجعة والبطاقات</h1>
       </header>
-      <div className="chips tabs">
+      <div className="chips tabs" role="tablist" aria-label="أنواع المراجعة">
         {TABS.map((t) => (
-          <button key={t.kind} className="chip" aria-pressed={kind === t.kind} onClick={() => setKind(t.kind)}>
+          <button key={t.kind} className="chip" role="tab" aria-selected={kind === t.kind} aria-pressed={kind === t.kind} onClick={() => setKind(t.kind)}>
             {t.label} <span className="count">{num(outputs.filter((o) => o.data.kind === t.kind).length)}</span>
           </button>
         ))}

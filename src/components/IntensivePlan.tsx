@@ -122,7 +122,7 @@ export function IntensivePlan() {
         )}
       </div>
 
-      <details className="iplan-more">
+      <details className="iplan-more" open>
         <summary>المواد والجدول الكامل</summary>
         <ul className="iplan-subjects">
           {plan.subjects.map((x) => (

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ChartNoAxesColumn, FileCheck, Cloud, CloudOff, GraduationCap, House, Library, LogOut, Menu, NotebookTabs, RefreshCw, Settings, Timer, Users } from 'lucide-react'
+import { Cloud, CloudOff, GraduationCap, House, LogOut, Menu, NotebookTabs, BookOpenCheck, RefreshCw, Search, Timer, Users } from 'lucide-react'
 import { useAccount } from '../services/server/account'
 import { signOut } from '../services/server/session'
 import { useSync } from '../services/server/sync'
@@ -8,17 +8,10 @@ import { Link } from '../router'
 import { actions, useStore } from '../store/store'
 import { Dialog } from './Dialog'
 import { Logo } from './Logo'
-import { SidebarTools } from './SidebarTools'
+import { CollapseButton, SideNav } from './SideNav'
+import { openSearch, useNav } from '../lib/navState'
+import { QuickSearch } from './QuickSearch'
 
-const NAV = [
-  { to: '/', label: 'الرئيسية', icon: House },
-  { to: '/notebooks', label: 'المواد', icon: NotebookTabs },
-  { to: '/library', label: 'الكتب', icon: Library },
-  { to: '/review', label: 'المراجعة', icon: GraduationCap },
-  { to: '/exams', label: 'الامتحانات', icon: FileCheck },
-  { to: '/progress', label: 'التقدم', icon: ChartNoAxesColumn },
-  { to: '/settings', label: 'الإعدادات', icon: Settings },
-]
 
 function Brand() {
   return (
@@ -95,25 +88,12 @@ function AccountBox() {
   )
 }
 
-function NavContent({ path, onDone }: { path: string; onDone?: () => void }) {
+function AccountFooter() {
   const profiles = useStore((s) => s.profiles)
   const activeId = useStore((s) => s.activeId)
   const account = !!useAccount().session
   return (
-    <>
-      <nav className="nav" aria-label="القائمة الرئيسية">
-        {NAV.map(({ to, label, icon: Icon }) => {
-          const active = to === '/' ? path === '/' : path.startsWith(to)
-          return (
-            <Link key={to} to={to} className="nav-link" aria-current={active ? 'page' : undefined} title={label}>
-              <Icon aria-hidden="true" />
-              <span>{label}</span>
-            </Link>
-          )
-        })}
-      </nav>
-      {/* أدوات الدرس المفتوح أو آخر درس: في كل الصفحات */}
-      <SidebarTools path={path} onDone={onDone} />
+    <div className="snav-foot">
       <AccountBox />
       {!account && <label className="profile-switch" title="تبديل الطالب">
         <Users aria-hidden="true" />
@@ -125,13 +105,18 @@ function NavContent({ path, onDone }: { path: string; onDone?: () => void }) {
           ))}
         </select>
       </label>}
-    </>
+    </div>
   )
 }
 
-/** شريط التنقل السفلي في الهاتف: الأقسام الخمسة الأكثر استعمالاً، والبقية في القائمة */
-const TABS = NAV.filter((n) => ['/', '/notebooks', '/review', '/exams', '/progress'].includes(n.to))
-function TabBar({ path }: { path: string }) {
+/** شريط التنقل السفلي في الهاتف: الأقسام الأكثر استعمالاً، و«القائمة» تفتح كل الأقسام */
+const TABS = [
+  { to: '/', label: 'الرئيسية', icon: House },
+  { to: '/notebooks', label: 'المواد', icon: NotebookTabs },
+  { to: '/review', label: 'المراجعة', icon: GraduationCap },
+  { to: '/exams', label: 'الامتحانات', icon: BookOpenCheck },
+]
+function TabBar({ path, onMenu }: { path: string; onMenu: () => void }) {
   return (
     <nav className="tabbar" aria-label="التنقل السريع">
       {TABS.map(({ to, label, icon: Icon }) => {
@@ -143,30 +128,42 @@ function TabBar({ path }: { path: string }) {
           </Link>
         )
       })}
+      <button className="tab" onClick={onMenu} aria-label="كل الأقسام">
+        <span className="tab-icon"><Menu aria-hidden="true" /></span>
+        <span className="tab-label">كل الأقسام</span>
+      </button>
     </nav>
   )
 }
 
 export function AppShell({ path, compact, children }: { path: string; compact: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const { collapsed } = useNav()
   useEffect(() => setOpen(false), [path])
   return (
-    <div className={compact ? 'shell shell-compact' : 'shell'}>
-      <aside className="sidebar">
-        <Brand />
-        <NavContent path={path} />
+    <div className={`shell${compact ? ' shell-ws' : ''}`} data-nav={collapsed ? 'rail' : 'full'}>
+      <aside className="sidebar" aria-label="أقسام رفيق">
+        <div className="sidebar-top">
+          <Brand />
+          <CollapseButton />
+        </div>
+        <SideNav path={path} rail={collapsed} footer={<AccountFooter />} />
       </aside>
       <header className="topbar">
-        <button className="icon-btn" onClick={() => setOpen(true)} aria-label="فتح القائمة">
+        <button className="icon-btn topbar-menu" onClick={() => setOpen(true)} aria-label="فتح القائمة: كل الأقسام">
           <Menu />
+          <span>القائمة</span>
         </button>
         <Brand />
         <TrackChip />
+        <button className="icon-btn" onClick={openSearch} aria-label="بحث عن درس أو أداة">
+          <Search />
+        </button>
       </header>
       {open && (
-        <Dialog variant="start" title="رفيق" onClose={() => setOpen(false)}>
+        <Dialog variant="start" title="كل أقسام رفيق" onClose={() => setOpen(false)}>
           <div className="drawer-nav">
-            <NavContent path={path} onDone={() => setOpen(false)} />
+            <SideNav path={path} onDone={() => setOpen(false)} footer={<AccountFooter />} />
           </div>
         </Dialog>
       )}
@@ -174,7 +171,8 @@ export function AppShell({ path, compact, children }: { path: string; compact: b
         <OfflineBar />
         {children}
       </main>
-      {!compact && <TabBar path={path} />}
+      {!compact && <TabBar path={path} onMenu={() => setOpen(true)} />}
+      <QuickSearch path={path} />
     </div>
   )
 }

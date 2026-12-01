@@ -22,11 +22,6 @@
   .topbar { display: none; }
   .sidebar { display: flex; flex-direction: column; gap: 1.75rem; position: sticky; top: 0; height: 100dvh; padding: 1.25rem 0.9rem; border-inline-end: 1px solid var(--line); }
   .sidebar .brand { padding-inline: 0.4rem; }
-  .shell-compact { grid-template-columns: 4.5rem minmax(0, 1fr); }
-  .shell-compact .sidebar { padding-inline: 0.75rem; align-items: center; }
-  .shell-compact .brand { padding: 0; }
-  .shell-compact .brand-text, .shell-compact .sidebar .nav-link span, .shell-compact .sidebar .profile-switch { display: none; }
-  .shell-compact .sidebar .nav-link { width: 46px; padding: 0; justify-content: center; }
 }
 
 /* الصفحات */

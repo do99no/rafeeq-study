@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ASK_EVENT } from '../lib/navState'
 import { Pause, Play, Send, Sparkles, X } from 'lucide-react'
 import { focus, mmss, useFocus } from '../lib/focusTimer'
 import { startStudy } from '../lib/study'
@@ -36,6 +37,12 @@ export function AskOrb() {
   const [nb, setNb] = useState<string>('')
   const [q, setQ] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
+  // «اسأل رفيق» من القائمة الجانبية أو قائمة الهاتف
+  useEffect(() => {
+    const f = () => setOpen(true)
+    addEventListener(ASK_EVENT, f)
+    return () => removeEventListener(ASK_EVENT, f)
+  }, [])
   const pick = subjects.find((n) => n.id === nb) ?? subjects[0]
   useEffect(() => {
     if (!open) return

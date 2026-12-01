@@ -18,7 +18,7 @@ import './styles/design.css'
 import './styles/theme.css'
 import './styles/visuals.css'
 import './styles/display.css'
-import './styles/orbit.css'
+import './styles/rafeeq.css'
 import { App } from './App'
 
 createRoot(document.getElementById('root')!).render(

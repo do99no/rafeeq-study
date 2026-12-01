@@ -1,4 +1,4 @@
-import { ArrowLeft, Layers, Target } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Layers, Target } from 'lucide-react'
 import { needsPlacement, usePlacement } from '../services/study/placement'
 import { useSubjectProgress } from '../services/study/progressData'
 import { nudges } from '../lib/progress'
@@ -11,9 +11,7 @@ import { startStudy } from '../lib/study'
 import { Link } from '../router'
 import { isSearchable, useDocs } from '../services/books/process'
 import { useData, useStore } from '../store/store'
-import { PlanCard } from '../components/PlanCard'
 import { Ring, SubjectIcon } from '../components/SubjectVisual'
-import { IntensivePlan } from '../components/IntensivePlan'
 import { OrbitHero, WeekStats } from '../components/OrbitHome'
 import { TARGET } from '../services/study/intensiveData'
 
@@ -81,10 +79,17 @@ export function Home() {
           ))}
         </ul>
       )}
-      <div className="home-main">
-        <IntensivePlan />
-      </div>
-      <aside className="home-side">
+      {!needsPlacement(placement) && (
+        <Link to="/plan" className="home-plan-link">
+          <CalendarDays aria-hidden="true" />
+          <span className="grow">
+            <strong>خطة الدراسة كاملة</strong>
+            <small>جلسات اليوم والأسبوع، وتقدمك نحو إنهاء المنهج، وأهدافك.</small>
+          </span>
+          <ArrowLeft aria-hidden="true" />
+        </Link>
+      )}
+      <div className="home-subjects">
       <section aria-labelledby="subj-h">
         <div className="section-head">
           <h2 id="subj-h">موادي</h2>
@@ -127,12 +132,9 @@ export function Home() {
           </div>
         )}
       </section>
-      </aside>
+      </div>
 
-      <PlanCard />
       {(last.length > 1 || weak.length > 0 || due > 0) && (
-        <details className="home-more">
-          <summary>المراجعة وما درسته مؤخراً{weak.length + (due ? 1 : 0) ? ` (${num(weak.length + (due ? 1 : 0))})` : ''}</summary>
         <div className="home-cols">
           {last.length > 1 && (
             <section className="recent" aria-labelledby="cont-h">
@@ -196,7 +198,6 @@ export function Home() {
             </section>
           )}
         </div>
-        </details>
       )}
     </div>
   )

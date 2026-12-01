@@ -101,7 +101,6 @@ small, .small { font-size: 0.82rem; }
   .nav-link:hover { background: var(--surface-2); color: var(--ink); }
   .nav-link[aria-current] { background: var(--brand-soft); color: var(--brand-ink); }
   .nav-link[aria-current] svg { color: var(--brand); }
-  .shell-compact { grid-template-columns: 4.75rem minmax(0, 1fr); }
   .account-box { border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); }
 }
 .brand-mark { background: var(--brand); border-radius: 12px; box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--brand) 80%, transparent); }

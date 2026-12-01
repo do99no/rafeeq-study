@@ -1,5 +1,5 @@
-.shell-compact { height: 100dvh; min-height: 0; overflow: hidden; }
-.shell-compact .main { min-height: 0; overflow-y: auto; }
+.shell-ws { height: 100dvh; min-height: 0; overflow: hidden; }
+.shell-ws .main { min-height: 0; overflow-y: auto; }
 .ws { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 .ws-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); }
 .ws-title { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
