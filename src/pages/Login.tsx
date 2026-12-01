@@ -14,13 +14,13 @@ function errorText(e: unknown) {
   return 'الاسم أو كلمة المرور غير صحيحة.'
 }
 
-function Password({ value, onChange, label, auto }: { value: string; onChange: (v: string) => void; label: string; auto: string }) {
+function Password({ value, onChange, label, auto, min = 8 }: { value: string; onChange: (v: string) => void; label: string; auto: string; min?: number }) {
   const [show, setShow] = useState(false)
   return (
     <label className="field">
       <span>{label}</span>
       <span className="pw">
-        <input type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={auto} dir="auto" required minLength={8} maxLength={128} autoFocus />
+        <input type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={auto} dir="auto" required minLength={min} maxLength={128} autoFocus />
         <button type="button" className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
           {show ? <EyeOff /> : <Eye />}
         </button>
@@ -87,15 +87,16 @@ export function Login({ status, onDone }: { status: Status; onDone: () => void }
             <h2>
               أهلاً {name}
             </h2>
-            <Password value={pw} onChange={setPw} label="كلمة المرور" auto="current-password" />
+            <Password value={pw} onChange={setPw} label="كلمة المرور" auto="current-password" min={1} />
             {err && (
               <p className="warn" role="alert">
                 {err}
               </p>
             )}
-            <button className="btn btn-primary" disabled={busy || pw.length < 8}>
+            <button className="btn btn-primary" disabled={busy || !pw}>
               {busy ? <LoaderCircle className="spin" aria-hidden="true" /> : <LogIn aria-hidden="true" />} دخول
             </button>
+            <p className="muted privacy-note">تسجّل المنصة أوقات الدخول والخروج ومدة الجلسات والنشاط الدراسي (الدروس والاختبارات) ليتابع المسؤول تقدمك. لا تُسجَّل كلمات المرور ولا نصوص المحادثات ولا ضغطات المفاتيح ولا الشاشة أو الكاميرا أو الميكروفون.</p>
             <button type="button" className="text-link" onClick={() => (setWho(null), setPw(''), setErr(''))}>
               ليس أنا
             </button>

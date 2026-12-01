@@ -33,6 +33,12 @@ export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS placement_journey (user_id TEXT PRIMARY KEY, subjects TEXT NOT NULL, started INTEGER NOT NULL, completed INTEGER)`,
   `CREATE TABLE IF NOT EXISTS placement (user_id TEXT NOT NULL, subject TEXT NOT NULL, status TEXT NOT NULL, json TEXT NOT NULL, answers TEXT NOT NULL DEFAULT '{}', elapsed_ms INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL, saved INTEGER NOT NULL, submitted INTEGER, score INTEGER, total INTEGER, PRIMARY KEY (user_id, subject))`,
   `CREATE TABLE IF NOT EXISTS placement_archive (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, at INTEGER NOT NULL, json TEXT NOT NULL)`,
+  // متابعة الحسابات للمسؤول (worker/activity.mjs)
+  `CREATE TABLE IF NOT EXISTS login_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, session_id TEXT NOT NULL, login_at INTEGER NOT NULL, logout_at INTEGER, last_seen INTEGER NOT NULL, end_reason TEXT, approx_login INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS login_log_user ON login_log(user_id, login_at)`,
+  `CREATE INDEX IF NOT EXISTS login_log_session ON login_log(session_id)`,
+  `CREATE TABLE IF NOT EXISTS presence_day (user_id TEXT NOT NULL, day TEXT NOT NULL, open_ms INTEGER NOT NULL DEFAULT 0, active_ms INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day))`,
+  `CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, admin_id TEXT NOT NULL, action TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS ai_providers (id TEXT PRIMARY KEY, approved INTEGER NOT NULL DEFAULT 0, approved_at INTEGER, confirm TEXT)`,
 ]
 

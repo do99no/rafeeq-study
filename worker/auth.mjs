@@ -9,6 +9,7 @@
  * يلزم 600000 تكرار لكل تخمين (أكثر من المخطط السابق). يبقى في الخادم: قفل الحساب بعد 5 محاولات، وحد لكل IP،
  * وملح وهمي ثابت للحساب غير الموجود كي لا يُعرف وجوده. شرط الطول (8 أحرف) تفرضه الواجهة لأن الخادم لا يرى الكلمة.
  */
+import { onEnd } from './activity.mjs'
 import { all, db, one, run } from './db.mjs'
 import { b64, HttpError, isText, randomToken, same, sha256, unb64 } from './http.mjs'
 
@@ -110,6 +111,7 @@ export async function sessionUser(request, env) {
   if (!row) return null
   if (row.expires < now || row.seen < now - IDLE_DAYS * 86400_000) {
     await run(DB, 'DELETE FROM sessions WHERE id = ?', id)
+    await onEnd(DB, id, 'expired', Math.min(row.expires, now))
     return null
   }
   if (now - row.seen > 10 * 60_000) await run(DB, 'UPDATE sessions SET seen = ? WHERE id = ?', now, id)
@@ -180,10 +182,12 @@ export async function login(b, env, request) {
   }
   const token = randomToken()
   const expires = now + SESSION_DAYS * 86400_000
+  const sid = await sha256(token)
   await DB.batch([
     DB.prepare('UPDATE users SET failed = 0, locked_until = 0 WHERE id = ?').bind(u.id),
     DB.prepare('INSERT INTO logins (user_id, last, n) VALUES (?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET last = excluded.last, n = n + 1').bind(u.id, now),
-    DB.prepare('INSERT INTO sessions (id, user_id, created, expires, seen) VALUES (?, ?, ?, ?, ?)').bind(await sha256(token), u.id, now, expires, now),
+    DB.prepare('INSERT INTO sessions (id, user_id, created, expires, seen) VALUES (?, ?, ?, ?, ?)').bind(sid, u.id, now, expires, now),
+    DB.prepare('INSERT INTO login_log (user_id, session_id, login_at, last_seen) VALUES (?, ?, ?, ?)').bind(u.id, sid, now, now),
     DB.prepare('DELETE FROM sessions WHERE expires < ?').bind(now),
   ])
   return { token, expires, user: { id: u.id, role: u.role, name: u.name } }
@@ -191,7 +195,11 @@ export async function login(b, env, request) {
 
 export async function logout(request, env) {
   const u = await sessionUser(request, env)
-  if (u) await run(await needDB(env), 'DELETE FROM sessions WHERE id = ?', u.session)
+  if (u) {
+    const DB = await needDB(env)
+    await run(DB, 'DELETE FROM sessions WHERE id = ?', u.session)
+    await onEnd(DB, u.session, 'logout')
+  }
   return { ok: true }
 }
 

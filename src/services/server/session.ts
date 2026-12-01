@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { stopPresence } from './presence'
 import { actions, onDataChange } from '../../store/store'
 import type { StudentData } from '../../types'
 import { load, save } from '../storage/local'
@@ -63,6 +64,7 @@ export async function beginStudent(user: User): Promise<{ empty: boolean }> {
 
 /** الخروج: تُغلق جلسة الدراسة أولاً (والرمز ما زال صالحاً)، ثم تُمسح بيانات الطالب من الجهاز */
 export async function signOut() {
+  stopPresence()
   if (getAccount().session?.user.role === 'student') {
     logEvent('logout')
     stopTracking('logout')

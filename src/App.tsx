@@ -20,6 +20,7 @@ import { needsPlacement, refreshPlacement } from './services/study/placement'
 import { go } from './router'
 import { AskOrb, FocusPill } from './components/AskOrb'
 import { parseNotebook } from './lib/routes'
+import { startPresence, stopPresence } from './services/server/presence'
 
 const Notebooks = lazy(() => import('./pages/Notebooks'))
 const Workspace = lazy(() => import('./pages/Workspace'))
@@ -175,6 +176,12 @@ export function App() {
   useEffect(() => {
     if (user?.role !== 'student') return
     void beginStudent(user).then((r) => setNeedImport(r.empty))
+  }, [user?.id, user?.role])
+  // نبضة الاتصال للوحة متابعة المسؤول (للطالبين فقط)
+  useEffect(() => {
+    if (user?.role !== 'student') return
+    startPresence()
+    return () => stopPresence()
   }, [user?.id, user?.role])
   if (acct.mode === 'checking' && !acct.session) return <div className="page-loading" role="status">جارٍ التحميل…</div>
   if (acct.mode === 'accounts' && !user)
