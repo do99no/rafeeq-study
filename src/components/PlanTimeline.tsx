@@ -43,8 +43,8 @@ export function PlanTimeline() {
         <li><b>{num(learn)}</b> يوماً لإنهاء المنهج (حتى {fmt(TARGET.finish)})، بقي منها {num(learnLeft)}</li>
         <li><b>{num(prep)}</b> يوماً للاستعداد في فبراير ومارس: مراجعة {num(review)}، وامتحانات الشهادة السابقة {num(past)}، وعلاج نقاط الضعف {num(weak)}</li>
         <li>
-          الدراسة الفعلية المطلوبة يومياً: <b>{hours(plan.perDay)}</b> في جلسات {num(SESSION_MIN)} دقيقة بينها استراحات {num(BREAK_MIN)} دقائق، مع نوم {num(SLEEP_H)} ساعات ووجبات ساعة واحدة (الحد الأعلى الواقعي {hours(MAX_STUDY_MIN)} من {num(24 - SLEEP_H - MEALS_H)} ساعة يقظة)
-          {!plan.feasible && ' — المتبقي أكبر من المتاح يومياً، فالخطة تقترح الحد الأعلى وتبين التأخر.'}
+          الدراسة الفعلية المطلوبة يومياً: <b>{hours(plan.perDay)}</b> في جلسات {num(SESSION_MIN)} دقيقة بينها استراحات {num(BREAK_MIN)} دقائق، مع نوم {num(SLEEP_H)} ساعات ووجبات ساعة واحدة (الحد الواقعي للدراسة المركزة {hours(MAX_STUDY_MIN)} من {num(24 - SLEEP_H - MEALS_H)} ساعة يقظة).
+          {!plan.feasible && <> لإنهاء المنهج كله في الموعد يلزم {hours(plan.requiredPerDay)} يومياً، وهو أكثر من الواقعي؛ بهذه الوتيرة ينتهي في {fmt(plan.projectedFinish)}. نتائج تحديد المستوى تختصر ما أتقنه الطالب، فيقترب الموعد.</>}
         </li>
       </ul>
       <div className="table-wrap">

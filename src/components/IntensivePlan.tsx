@@ -74,7 +74,7 @@ export function IntensivePlan() {
           <CircleAlert aria-hidden="true" />
           <span>
             {!plan.feasible
-              ? `ما تبقى (${hours(plan.remainingMin)}) يحتاج إلى ${hours(plan.requiredPerDay)} يومياً، وأقصى ما يتسع له اليوم ${hours(MAX_STUDY_MIN)} مع ٨ ساعات نوم. بهذه الوتيرة تنتهي في ${longDate(plan.projectedFinish)}. الحلول: تقديم المواد المتأخرة، والاكتفاء بالمراجعة السريعة لما أتقنته، وتمديد الإنهاء إلى ${longDate(plan.projectedFinish)} مع إبقاء فبراير ومارس للمراجعة.`
+              ? `ما تبقى (${hours(plan.remainingMin)}) يحتاج إلى ${hours(plan.requiredPerDay)} يومياً، والحد الواقعي للدراسة المركزة ${hours(MAX_STUDY_MIN)} يومياً مع ٨ ساعات نوم. بهذه الوتيرة تنتهي في ${longDate(plan.projectedFinish)}. الحلول: تقديم المواد المتأخرة، والاكتفاء بالمراجعة السريعة لما أتقنته، وتمديد الإنهاء إلى ${longDate(plan.projectedFinish)} مع إبقاء فبراير ومارس للمراجعة.`
               : `أنت متأخر نحو ${hours(plan.behindMin)} عن خطتك. وزّع رفيق المتبقي على الأيام القادمة: ${hours(plan.requiredPerDay)} يومياً${plan.extraPerDay ? ` (${hours(plan.extraPerDay)} زيادة)` : ''}${behindSubjects.length ? `، وأكثر المواد تأثراً: ${behindSubjects.map((x) => x.subject).join('، ')}` : ''}.`}
           </span>
         </p>
@@ -147,7 +147,7 @@ export function IntensivePlan() {
           ))}
         </ul>
         <p className="muted iplan-day">
-          <Clock aria-hidden="true" /> يومك: نوم {num(SLEEP_H)} ساعات (ثابتة)، ووجبات ساعة واحدة، ودراسة {hours(plan.perDay)} في جلسات {num(SESSION_MIN)} دقيقة بينها فواصل {num(BREAK_MIN)} دقائق. أقصى ما يتسع له اليوم {hours(MAX_STUDY_MIN)} من {num(24 - SLEEP_H - MEALS_H)} ساعة متاحة.
+          <Clock aria-hidden="true" /> يومك: نوم {num(SLEEP_H)} ساعات (ثابتة)، ووجبات ساعة واحدة، ودراسة {hours(plan.perDay)} في جلسات {num(SESSION_MIN)} دقيقة بينها فواصل {num(BREAK_MIN)} دقائق. الحد الواقعي للدراسة المركزة {hours(MAX_STUDY_MIN)} يومياً من {num(24 - SLEEP_H - MEALS_H)} ساعة يقظة.
         </p>
         <button className="btn btn-sm" onClick={() => setAll(true)}>الجدول يوماً بيوم</button>
       </details>
