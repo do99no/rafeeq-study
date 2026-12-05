@@ -26,9 +26,9 @@ const url = (f: string) => new URL(`library/${f}`, document.baseURI).href
  * وparts.json يذكر عدد أجزاء كل منها. هنا تُجمع الأجزاء في تدفق واحد كأنها ملف واحد.
  */
 let partsMap: Promise<Record<string, number>> | undefined
-const partsOf = () =>
+const partsOf = (): Promise<Record<string, number>> =>
   (partsMap ??= fetch(url('parts.json'), { cache: 'no-cache' })
-    .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? (r.json() as Promise<Record<string, number>>) : {}))
+    .then((r): Promise<Record<string, number>> | Record<string, number> => (r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : {}))
     .catch(() => ({})))
 async function fetchLib(f: string): Promise<Response> {
   const n = (await partsOf())[f]
