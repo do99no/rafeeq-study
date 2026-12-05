@@ -7,7 +7,7 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 [vars]
-ALLOWED_ORIGINS = "https://do99no.github.io,http://localhost:5173"
+ALLOWED_ORIGINS = "https://do99no.github.io,https://rafeeq-dirasa.pages.dev,http://localhost:5173"
 
 # قاعدة بيانات الحسابات والمتابعة. تُنشأ مرة واحدة: npx wrangler d1 create rafeeq
 # ثم يوضع database_id الناتج هنا. الجداول تُنشأ تلقائياً عند أول طلب (worker/db.mjs).

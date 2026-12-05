@@ -71,6 +71,7 @@ function AccountBox() {
   return (
     <div className="account-box">
       <strong>{session.user.name}</strong>
+      {session.user.demo && <span className="account-state demo-note" data-testid="demo-note" title="بيانات هذا الحساب منفصلة تماماً عن حسابات الطلاب">معاينة: بياناتك هنا تجريبية ومنفصلة</span>}
       <span className="account-state" title="حالة حفظ بياناتك على الخادم">
         {sync === 'offline' ? <CloudOff aria-hidden="true" /> : sync === 'saving' ? <RefreshCw aria-hidden="true" /> : <Cloud aria-hidden="true" />}
         {sync === 'offline' ? 'دون اتصال: محفوظ على الجهاز' : sync === 'saving' ? 'جارٍ الحفظ…' : sync === 'error' ? 'تعذّر الحفظ، سيُعاد' : 'محفوظ'}

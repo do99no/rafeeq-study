@@ -11,6 +11,7 @@
  */
 import { onEnd } from './activity.mjs'
 import { all, db, one, run } from './db.mjs'
+import { configOf, DEMO, ensureForPassword } from './demo.mjs'
 import { b64, HttpError, isText, randomToken, same, sha256, unb64 } from './http.mjs'
 
 export const ITERS = 100_000
@@ -107,8 +108,14 @@ export async function sessionUser(request, env) {
   if (!DB) return null
   const id = await sha256(token)
   const now = Date.now()
-  const row = await one(DB, 'SELECT s.id, s.expires, s.seen, u.id AS uid, u.role, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?', id)
+  const row = await one(DB, 'SELECT s.id, s.expires, s.seen, u.id AS uid, u.role, u.name, d.enabled AS demo_on FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN demo_config d ON d.id = u.id WHERE s.id = ?', id)
   if (!row) return null
+  // حساب العرض المعطَّل: تسقط جلسته عند أول طلب حتى لو بقي رمزها في متصفح
+  if (row.role === 'demo' && !row.demo_on) {
+    await run(DB, 'DELETE FROM sessions WHERE id = ?', id)
+    await onEnd(DB, id, 'disabled')
+    return null
+  }
   if (row.expires < now || row.seen < now - IDLE_DAYS * 86400_000) {
     await run(DB, 'DELETE FROM sessions WHERE id = ?', id)
     await onEnd(DB, id, 'expired', Math.min(row.expires, now))
@@ -121,7 +128,8 @@ export async function sessionUser(request, env) {
 export async function requireUser(request, env, role) {
   const u = await sessionUser(request, env)
   if (!u) throw new HttpError(401, 'session')
-  if (role && u.role !== role) throw new HttpError(403, 'forbidden')
+  // حساب العرض يُعامل كطالب في مسارات الطالب (ببياناته الخاصة)، ولا يصل أبداً إلى مسارات المسؤول
+  if (role && u.role !== role && !(role === 'student' && u.role === 'demo')) throw new HttpError(403, 'forbidden')
   return u
 }
 
@@ -180,6 +188,8 @@ export async function login(b, env, request) {
     await run(DB, 'UPDATE users SET failed = ?, locked_until = ? WHERE id = ?', failed >= MAX_FAILS ? 0 : failed, failed >= MAX_FAILS ? now + LOCK_MIN * 60_000 : 0, u.id)
     return fail()
   }
+  // حساب العرض المعطَّل لا يدخل حتى بكلمة مرور صحيحة
+  if (u.role === 'demo' && !(await configOf(DB)).enabled) throw new HttpError(403, 'disabled')
   const token = randomToken()
   const expires = now + SESSION_DAYS * 86400_000
   const sid = await sha256(token)
@@ -216,7 +226,8 @@ export async function changeOwn(b, env, request) {
 export async function adminSetPassword(b, env, request) {
   await requireUser(request, env, 'admin')
   const DB = await needDB(env)
-  if (!STUDENTS.some((s) => s.id === b.userId) && !TESTERS.some((s) => s.id === b.userId) && b.userId !== 'admin') throw new HttpError(400, 'bad_request')
+  if (!STUDENTS.some((s) => s.id === b.userId) && !TESTERS.some((s) => s.id === b.userId) && b.userId !== 'admin' && b.userId !== DEMO.id) throw new HttpError(400, 'bad_request')
+  if (b.userId === DEMO.id) await ensureForPassword(DB)
   const t = TESTERS.find((s) => s.id === b.userId)
   if (t) await run(DB, 'INSERT OR IGNORE INTO users (id, role, name, created) VALUES (?, ?, ?, ?)', t.id, 'student', t.name, Date.now())
   await setPassword(DB, b.userId, b, env)

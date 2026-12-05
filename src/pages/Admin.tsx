@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Logo } from '../components/Logo'
-import { Activity, ArrowRight, BookOpen, BookOpenCheck, CalendarDays, ChartNoAxesColumn, ClipboardList, History, KeyRound, LoaderCircle, LogOut, RefreshCw, TriangleAlert, UserRound, Users, Zap } from 'lucide-react'
+import { Activity, ArrowRight, Eye, BookOpen, BookOpenCheck, CalendarDays, ChartNoAxesColumn, ClipboardList, History, KeyRound, LoaderCircle, LogOut, RefreshCw, TriangleAlert, UserRound, Users, Zap } from 'lucide-react'
 import { DailyBars, dur, SplitBars, Trend } from '../components/admin/Charts'
 import { num } from '../lib/format'
 import { go, Link } from '../router'
@@ -10,6 +10,7 @@ import { AdminAI } from './AdminAI'
 import { AdminContent } from './AdminContent'
 import { AdminPlacement } from './AdminPlacement'
 import { AdminActivity } from './AdminActivity'
+import { AdminDemo } from './AdminDemo'
 import { AdminProgress } from './AdminProgress'
 import { coverage, EXAM_SOURCES } from '../services/study/exams'
 
@@ -819,6 +820,7 @@ const ADMIN_NAV = [
   { to: '/admin/content', label: 'المحتوى', icon: BookOpenCheck },
   { to: '/admin/placement', label: 'تحديد المستوى', icon: ClipboardList },
   { to: '/admin/ai', label: 'الذكاء الاصطناعي', icon: Zap },
+  { to: '/admin/demo', label: 'حساب العرض', icon: Eye },
   { to: '/admin/me', label: 'حسابي', icon: KeyRound },
 ]
 
@@ -846,7 +848,7 @@ export default function AdminApp({ path }: { path: string }) {
           ))}
         </nav>
       </header>
-      <main className="main">{sid ? <StudentPage key={sid} id={sid} /> : path === '/admin/activity' ? <AdminActivity /> : path === '/admin/me' ? <OwnAccount /> : path === '/admin/ai' ? <AdminAI /> : path === '/admin/content' ? <AdminContent /> : path === '/admin/placement' ? <AdminPlacement /> : path === '/admin/progress' ? <AdminProgress /> : <Overview />}</main>
+      <main className="main">{sid ? <StudentPage key={sid} id={sid} /> : path === '/admin/activity' ? <AdminActivity /> : path === '/admin/me' ? <OwnAccount /> : path === '/admin/ai' ? <AdminAI /> : path === '/admin/demo' ? <AdminDemo /> : path === '/admin/content' ? <AdminContent /> : path === '/admin/placement' ? <AdminPlacement /> : path === '/admin/progress' ? <AdminProgress /> : <Overview />}</main>
     </div>
   )
 }

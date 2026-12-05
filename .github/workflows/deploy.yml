@@ -32,3 +32,37 @@ jobs:
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # نسخة مستقلة عن اسم مستخدم GitHub على Cloudflare Pages (https://rafeeq-dirasa.pages.dev).
+  # تعمل فقط بعد أن يضيف صاحب المشروع السر CLOUDFLARE_API_TOKEN (صلاحية Cloudflare Pages: Edit) في إعدادات المستودع.
+  # مستقلة عن وظيفة GitHub Pages: فشل إحداهما لا يوقف الأخرى، وإيقاف GitHub Pages لاحقاً لا يمسها.
+  cloudflare:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PROJECT: ${{ vars.CF_PAGES_PROJECT || 'rafeeq-dirasa' }}
+    steps:
+      - if: env.CF_TOKEN == ''
+        run: echo "لم يُضف السر CLOUDFLARE_API_TOKEN بعد؛ تخطي نشر Cloudflare Pages."
+      - if: env.CF_TOKEN != ''
+        uses: actions/checkout@v4
+      - if: env.CF_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: env.CF_TOKEN != ''
+        run: npm ci
+      - if: env.CF_TOKEN != ''
+        run: npm run build
+        env:
+          VITE_WORKER_URL: ${{ vars.WORKER_URL }}
+      - if: env.CF_TOKEN != ''
+        name: نشر على Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          # الملفات الأكبر من 25 MiB تُنشر أجزاءً فقط (حد Cloudflare Pages)
+          node scripts/split-large.mjs --drop
+          npx --yes wrangler@4.171.0 pages project list | grep -q "$PROJECT" || npx --yes wrangler@4.171.0 pages project create "$PROJECT" --production-branch main
+          npx --yes wrangler@4.171.0 pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}" --commit-dirty=true

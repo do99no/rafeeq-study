@@ -77,7 +77,8 @@ function StudentApp() {
   // تحديد المستوى: عند الدخول، إن كانت الرحلة جاهزة ولم تكتمل، يبدأ بها الطالب (مرة في كل جلسة)
   const uidNow = useAccount().session?.user
   useEffect(() => {
-    if (uidNow?.role !== 'student') return
+    // حساب العرض لا يُحوَّل تلقائياً إلى تحديد المستوى (يفتحه بنفسه إن أراد)
+    if (uidNow?.role !== 'student' || uidNow.demo) return
     void refreshPlacement().then((o) => {
       const k = 'rafeeq-placement-shown:' + uidNow.id
       if (!needsPlacement(o)) return

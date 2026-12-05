@@ -17,6 +17,8 @@ export type ErrorCode =
   | 'auth' | 'quota' | 'rate' | 'too_large' | 'model' | 'timeout' | 'server' | 'network' | 'bad_request' | 'not_configured'
   /** تخص الوسيط نفسه لا المزود */
   | 'access' | 'worker_setup' | 'worker_down' | 'worker_url'
+  /** حدود حساب العرض التجريبي (يفرضها الخادم) */
+  | 'demo_limit' | 'demo_images'
 
 export class AIError extends Error {
   constructor(public code: ErrorCode, public retryAfter?: number) {

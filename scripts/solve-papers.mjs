@@ -240,14 +240,18 @@ async function verifyPending() {
       writeSol(sol)
     }
     if (!sol.questions) continue
+    // محاولة فاشلة حديثة (المتحقق الوحيد مزدحم): لا تُعاد قبل ساعة كي لا تؤخر حل الأوراق الجديدة
+    if (sol.verifyTriedAt && Date.now() - sol.verifyTriedAt < 3_600_000) continue
     if (await verify(p, sol)) verified++
-    else say('verify pending', p.id, '(لا متحقق متاح الآن)')
+    else { writeSol({ ...sol, verifyTriedAt: Date.now() }); say('verify pending', p.id, '(لا متحقق متاح الآن)') }
   }
 }
 if (MODE !== 'solve') await verifyPending()
 if (MODE !== 'verify') {
   // ما لم يُحل أولاً، ثم الحلول القديمة بلا نص أسئلة (تُعاد كي يمكن التحقق منها مستقلاً)
-  const todo = [...TARGETS.filter((p) => !readSol(p.id)), ...TARGETS.filter((p) => readSol(p.id) && !readSol(p.id).questions)].slice(0, LIMIT)
+  // الأوراق التي فشلت سابقاً (ازدحام أو منع RECITATION) تُؤخَّر إلى آخر الدور كي لا تعطل الأوراق الجديدة، وتُعاد محاولتها لاحقاً
+  const fresh = TARGETS.filter((p) => !readSol(p.id))
+  const todo = [...fresh.filter((p) => status[p.id]?.state !== 'failed'), ...fresh.filter((p) => status[p.id]?.state === 'failed'), ...TARGETS.filter((p) => readSol(p.id) && !readSol(p.id).questions)].slice(0, LIMIT)
   let fails = 0
   for (const p of todo) {
     const r = await solve(p)

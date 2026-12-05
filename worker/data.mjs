@@ -5,6 +5,7 @@
 import { requireUser, STUDENTS } from './auth.mjs'
 import { all, db, one, run } from './db.mjs'
 import { HttpError } from './http.mjs'
+import { docsAllowed } from './demo.mjs'
 
 const KEY = /^(core|chat:[A-Za-z0-9_-]{1,40})$/
 const MAX_DOC = 1_800_000
@@ -39,6 +40,7 @@ export async function putOwn(request, env, key) {
     throw new HttpError(400, 'bad_request')
   }
   const DB = await db(env)
+  if (u.role === 'demo') await docsAllowed(DB, key)
   const cur = await one(DB, 'SELECT json, v FROM docs WHERE user_id = ? AND key = ?', u.id, key)
   if ((cur?.v ?? 0) !== b.base) throw new HttpError(409, 'conflict', { v: cur?.v ?? 0, json: cur?.json ?? null })
   const v = (cur?.v ?? 0) + 1

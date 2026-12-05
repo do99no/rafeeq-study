@@ -53,7 +53,7 @@ export function setConfig(patch: Partial<Config>) {
 }
 
 const COOL: Partial<Record<ErrorCode, number>> = {
-  rate: 60, quota: 3600, model: 3600, server: 30, timeout: 45, network: 30,
+  rate: 60, quota: 3600, demo_limit: 3600, model: 3600, server: 30, timeout: 45, network: 30,
 }
 function setHealth(key: string, h: Health) {
   health = { ...health, [key]: h }
@@ -323,6 +323,8 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   worker_setup: 'الخدمة تحتاج إلى إعداد رمز الوصول',
   worker_down: 'تعذّر الوصول إلى الخدمة',
   worker_url: 'عنوان الخدمة غير صالح',
+  demo_limit: 'انتهى الحد اليومي للذكاء الاصطناعي في حساب العرض التجريبي',
+  demo_images: 'إرسال صور الصفحات غير متاح في حساب العرض التجريبي',
 }
 
 void refresh()

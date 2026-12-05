@@ -21,6 +21,35 @@ export interface LibraryItem {
 }
 const url = (f: string) => new URL(`library/${f}`, document.baseURI).href
 
+/**
+ * الملفات الأكبر من حد المستضيف (25 MiB في Cloudflare Pages) تُنشر أجزاءً (scripts/split-large.mjs)،
+ * وparts.json يذكر عدد أجزاء كل منها. هنا تُجمع الأجزاء في تدفق واحد كأنها ملف واحد.
+ */
+let partsMap: Promise<Record<string, number>> | undefined
+const partsOf = () =>
+  (partsMap ??= fetch(url('parts.json'), { cache: 'no-cache' })
+    .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? (r.json() as Promise<Record<string, number>>) : {}))
+    .catch(() => ({})))
+async function fetchLib(f: string): Promise<Response> {
+  const n = (await partsOf())[f]
+  if (!n) return fetch(url(f))
+  let i = 0
+  const body = new ReadableStream<Uint8Array>({
+    async pull(c) {
+      if (i >= n) return c.close()
+      const r = await fetch(url(`${f}.part${i++}`))
+      if (!r.ok || !r.body) return c.error(new Error('network'))
+      const rd = r.body.getReader()
+      for (;;) {
+        const { done, value } = await rd.read()
+        if (done) break
+        c.enqueue(value)
+      }
+    },
+  })
+  return new Response(body)
+}
+
 /** الرمز يُحفظ على هذا الجهاز فقط */
 export const savedCode = () => load<string>('library-code') ?? ''
 export const normalCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-')
@@ -74,7 +103,7 @@ export async function openLibrary(code: string): Promise<LibraryItem[]> {
 }
 
 export async function downloadBook(code: string, item: LibraryItem, onProgress: (p: number) => void) {
-  const res = await fetch(url(item.file))
+  const res = await fetchLib(item.file)
   if (!res.ok || !res.body) throw new Error('network')
   const reader = res.body.getReader()
   const parts: BlobPart[] = []

@@ -23,8 +23,9 @@ const clip = (s, n) => (typeof s === 'string' ? s.slice(0, n) : null)
 const ctxOf = (c) => ({ subject: clip(c?.subject, 60), bookId: clip(c?.bookId, 40), book: clip(c?.book, 120), lesson: clip(c?.lesson, 160) })
 
 async function student(request, env) {
-  const u = await requireUser(request, env)
-  if (u.role !== 'student') throw new HttpError(403, 'forbidden')
+  // الطالب أو حساب العرض (ببياناته الخاصة)
+  const u = await requireUser(request, env, 'student')
+  if (u.role !== 'student' && u.role !== 'demo') throw new HttpError(403, 'forbidden')
   return { u, DB: await db(env) }
 }
 

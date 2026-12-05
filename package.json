@@ -9,6 +9,7 @@
     "worker": "node worker/dev.mjs",
     "prebuild": "node scripts/copy-assets.mjs",
     "build": "tsc --noEmit && vite build",
+    "postbuild": "node scripts/split-large.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

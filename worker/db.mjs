@@ -39,6 +39,9 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS login_log_session ON login_log(session_id)`,
   `CREATE TABLE IF NOT EXISTS presence_day (user_id TEXT NOT NULL, day TEXT NOT NULL, open_ms INTEGER NOT NULL DEFAULT 0, active_ms INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, admin_id TEXT NOT NULL, action TEXT NOT NULL)`,
+  // حساب العرض التجريبي (worker/demo.mjs): التفعيل والحدود، وعدّاد الاستخدام اليومي
+  `CREATE TABLE IF NOT EXISTS demo_config (id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0, limits TEXT NOT NULL, updated INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS demo_usage (day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind))`,
   `CREATE TABLE IF NOT EXISTS ai_providers (id TEXT PRIMARY KEY, approved INTEGER NOT NULL DEFAULT 0, approved_at INTEGER, confirm TEXT)`,
 ]
 

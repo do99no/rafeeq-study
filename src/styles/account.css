@@ -140,3 +140,13 @@
 .page .tabs { margin-top: 0; }
 .page .admin-grid { margin-top: 0.75rem; }
 /* الشريط المضغوط (داخل الدفتر): رموز فقط، دون أن يتجاوز عرضه */
+
+/* حساب العرض التجريبي */
+.account-state.demo-note { color: var(--accent, #8a5a00); font-size: .8rem; }
+.demo-admin .row-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .5rem; }
+.demo-admin .mono { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.demo-admin .mono.big { font-size: 1.25rem; letter-spacing: .03em; }
+.demo-admin .demo-secret { border: 1px dashed currentColor; border-radius: 12px; padding: .75rem 1rem; margin-top: .75rem; }
+.demo-admin .demo-facts { margin: 0; padding-inline-start: 1.2rem; line-height: 1.9; }
+.demo-admin .demo-limits { max-width: 34rem; }
+.demo-admin .check { display: flex; gap: .5rem; align-items: center; }

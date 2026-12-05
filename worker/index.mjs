@@ -18,6 +18,7 @@ export { classify } from './upstream.mjs'
 import * as track from './track.mjs'
 import * as lessons from './lessons.mjs'
 import * as placement from './placement.mjs'
+import * as demo from './demo.mjs'
 
 // صور الصفحات تكبر الطلب: حتى 4 صور JPEG
 const MAX_BODY = 6_000_000
@@ -197,6 +198,11 @@ async function accounts(request, env, url) {
   if (ak && m === 'DELETE' && !ak[2]) return J(await aiadmin.deleteKey(request, env, decodeURIComponent(ak[1])))
   const ap = p.match(/^\/admin\/ai\/providers\/([a-z]+)$/)
   if (ap && m === 'PUT') return J(await aiadmin.approve(request, env, ap[1], await jsonBody(request)))
+  // حساب العرض التجريبي: للمسؤول فقط (كل دالة تشترط دور admin)
+  if (m === 'GET' && p === '/admin/demo') return J(await demo.adminView(request, env, auth.requireUser))
+  if (m === 'PUT' && p === '/admin/demo') return J(await demo.adminPut(request, env, await jsonBody(request), auth.requireUser))
+  if (m === 'POST' && p === '/admin/demo/revoke') return J(await demo.adminRevoke(request, env, auth.requireUser))
+  if (m === 'POST' && p === '/admin/demo/reset-data') return J(await demo.adminResetData(request, env, auth.requireUser))
   if (m === 'POST' && p === '/admin/restore') return J(await data.restore(request, env, await jsonBody(request)))
   k = p.match(/^\/admin\/(student|data|plan|backups)\/([a-z]+)$/)?.slice(1)
   if (k && m === 'GET' && k[0] === 'student') return J(await admin.student(request, env, k[1]))
@@ -231,7 +237,10 @@ async function handle(request, env, ctx) {
   if (request.method === 'GET' && path === '/status') return await status(env)
   const route = request.method === 'POST' && ROUTES[path]
   if (!route) throw new HttpError(404, 'not_found')
-  return route(await jsonBody(request, MAX_BODY), env, request.signal, ctx)
+  const body = await jsonBody(request, MAX_BODY)
+  // حساب العرض: حد يومي يحدده المسؤول، ويُقيَّد الطلب قبل وصوله إلى أي مزود
+  if (ctx.role === 'demo') await demo.charge(env, path, body)
+  return route(body, env, request.signal, ctx)
 }
 
 export default {

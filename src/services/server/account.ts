@@ -10,6 +10,8 @@ export interface User {
   id: string
   role: 'student' | 'admin'
   name: string
+  /** حساب العرض التجريبي: يُعرض كطالب ببيانات خاصة به، والخادم يفرض دوره المستقل (demo) وحدوده */
+  demo?: boolean
 }
 export interface Status {
   accounts: boolean
@@ -140,10 +142,13 @@ async function credOf(id: string, password: string): Promise<{ proof?: string; p
 
 export async function login(id: string, password: string) {
   const r = await api<Session & { user: User }>('/auth/login', { body: { id, ...(await credOf(id, password)) } })
-  const session = { token: r.token, expires: r.expires, user: r.user }
+  // دور demo من الخادم: الواجهة تعامله كطالب (كل الصلاحيات الحقيقية يفرضها الخادم)
+  const raw = r.user as Omit<User, 'role'> & { role: string }
+  const user: User = raw.role === 'demo' ? { ...raw, role: 'student', demo: true } : (raw as User)
+  const session = { token: r.token, expires: r.expires, user }
   save('session', session)
   set({ session, mode: 'accounts' })
-  return r.user
+  return user
 }
 
 /** يمسح الجلسة وبيانات الطالب المخزنة على هذا الجهاز */

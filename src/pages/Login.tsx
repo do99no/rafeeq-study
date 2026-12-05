@@ -10,6 +10,7 @@ function errorText(e: unknown) {
   if (e.code === 'network' || e.code === 'no_server') return 'تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم حاول مرة أخرى.'
   if (e.code === 'weak_password') return 'كلمة المرور يجب ألا تقل عن 8 أحرف.'
   if (e.code === 'setup_code') return 'رمز الإعداد غير صحيح.'
+  if (e.code === 'disabled') return 'حساب العرض التجريبي معطَّل حالياً. تواصل مع صاحب المنصة.'
   if (e.code === 'worker_setup') return 'الخادم يحتاج إلى إعداد أسراره أولاً.'
   return 'الاسم أو كلمة المرور غير صحيحة.'
 }
@@ -36,7 +37,9 @@ export function Login({ status, onDone }: { status: Status; onDone: () => void }
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   // حسابا التجربة لا يظهران إلا برابط فيه qa (لاختبار الموقع المنشور دون المساس بحسابي الطالبين)
-  const students = [...(status.students ?? []), ...(location.hash.includes('qa=1') ? [{ id: 'qa_bio', name: 'تجربة: مسار الأحياء', ready: true }, { id: 'qa_eng', name: 'تجربة: مسار العلوم الهندسية', ready: true }] : [])]
+  const students = [...(status.students ?? []), ...(location.hash.includes('qa=1') ? [{ id: 'qa_bio', name: 'تجربة: مسار الأحياء', ready: true }, { id: 'qa_eng', name: 'تجربة: مسار العلوم الهندسية', ready: true }] : []),
+    // حساب العرض التجريبي: يظهر برابط فيه demo=1 فقط (يُعطى لمن يعاين المنصة)
+    ...(location.hash.includes('demo=1') ? [{ id: 'rafeeq-demo', name: 'حساب العرض التجريبي', ready: true }] : [])]
   const name = who === 'admin' ? 'المسؤول' : students.find((s) => s.id === who)?.name
 
   const submit = async (e: FormEvent) => {
