@@ -10,6 +10,7 @@ import { actions, getState, readSnapshot, useStore } from '../store/store'
 import { toast } from '../store/toast'
 import { changePassword, ServerError, useAccount } from '../services/server/account'
 import { signOut } from '../services/server/session'
+import { useFlags } from '../services/study/qbank'
 import { Link } from '../router'
 
 /** حساب الطالب: كلمة المرور، والخروج، وما يُسجَّل عنه */
@@ -93,12 +94,14 @@ export default function Settings() {
   const file = useRef<HTMLInputElement>(null)
   const snap = readSnapshot(activeId)
   const account = !!useAccount().session
+  // الدراسة بالأسئلة والأجوبة وحدها: لا إعدادات لأدوات الشرح القديمة (القراءة الصوتية وخدمات الذكاء الاصطناعي)
+  const legacy = useFlags().legacy
 
   return (
     <div className="page page-narrow">
       <header className="page-head">
         <h1>الإعدادات</h1>
-        <p><Link to="/guide" className="text-link" data-testid="settings-guide">دليل الاستخدام: كيف تستفيد من كل أدوات رفيق</Link></p>
+        <p><Link to="/guide" className="text-link" data-testid="settings-guide">{legacy ? 'دليل الاستخدام: كيف تستفيد من كل أدوات رفيق' : 'دليل الاستخدام: كيف تدرس بالأسئلة والأجوبة'}</Link></p>
       </header>
 
       <section className="panel">
@@ -112,9 +115,9 @@ export default function Settings() {
         </div>
       </section>
 
-      <VoiceSettings />
+      {legacy && <VoiceSettings />}
 
-      <ServicesPanel />
+      {legacy && <ServicesPanel />}
 
       {account && <AccountSection />}
       {!account && <section className="panel">
