@@ -3,7 +3,8 @@ import { BookOpenText, CircleHelp, ListTree, Search, X } from 'lucide-react'
 import { RichText } from '../components/content/RichText'
 import { normalize as normalizeArabic } from '../lib/arabic'
 import { Link } from '../router'
-import { GUIDE, GUIDE_PARTS, type GuideChapter } from './guideContent'
+import { BANK_GUIDE, GUIDE, GUIDE_PARTS, type GuideChapter } from './guideContent'
+import { useFlags } from '../services/study/qbank'
 
 const shot = (name: string) => `${import.meta.env.BASE_URL}guide/${name}.webp`
 
@@ -26,15 +27,20 @@ function Shots({ img }: { img: NonNullable<GuideChapter['img']> }) {
 /** «دليل الطالب لاستخدام رفيق»: نص ثابت قابل للبحث، بلا ذكاء اصطناعي ولا طلبات للخادم */
 export default function Guide({ section }: { section?: string }) {
   const [q, setQ] = useState('')
+  // الدراسة بالأسئلة والأجوبة: دليلها وحده؛ وإن أظهر المسؤول الطرق القديمة عاد الدليل الكامل
+  const legacy = useFlags().legacy
+  const flags = useFlags()
+  const book = legacy ? GUIDE : BANK_GUIDE.filter((c) => c.id !== 'extra' || flags.extra)
+  const parts0 = legacy ? GUIDE_PARTS : { ...GUIDE_PARTS, study: 'المواد والدروس والأسئلة', track: 'التدريب والمراجعة' }
   const needle = normalizeArabic(q.trim())
-  const found = useMemo(() => (needle ? GUIDE.filter((c) => normalizeArabic(`${c.title}\n${c.text}`).includes(needle)) : GUIDE), [needle])
+  const found = useMemo(() => (needle ? book.filter((c) => normalizeArabic(`${c.title}\n${c.text}`).includes(needle)) : book), [needle, book])
   useEffect(() => {
     if (!section) return
     // بعد رسم الصفحة: ينزل إلى الفصل المطلوب (روابط داخلية تعمل بعد التحديث أيضاً)
     const t = setTimeout(() => document.getElementById(`g-${section}`)?.scrollIntoView({ block: 'start' }), 80)
     return () => clearTimeout(t)
   }, [section])
-  const parts = Object.entries(GUIDE_PARTS) as [GuideChapter['part'], string][]
+  const parts = (Object.entries(parts0) as [GuideChapter['part'], string][]).filter(([p]) => legacy || p !== 'tools')
   return (
     <div className="page guide-page" data-testid="guide">
       <header className="page-head">
@@ -42,19 +48,19 @@ export default function Guide({ section }: { section?: string }) {
       </header>
       <p className="guide-sub">كيف تدرس وتفهم وتراجع وتستعد للامتحان</p>
       <p className="guide-note" role="note">
-        <b>تذكير:</b> المدرس الذكي قد يخطئ. كتابك المدرسي هو المرجع، فإن وجدت اختلافاً بين كلام رفيق والكتاب فارجع إلى الكتاب واسأل معلمك.
+        <b>تذكير:</b> {legacy ? 'المدرس الذكي قد يخطئ.' : 'الأسئلة والإجابات من إعداد رفيق من محتوى الكتاب ولم يراجعها معلم.'} كتابك المدرسي هو المرجع، فإن وجدت اختلافاً بين كلام رفيق والكتاب فارجع إلى الكتاب واسأل معلمك.
       </p>
 
       <div className="guide-paths" aria-label="مسارات سريعة">
         <Link to="/guide/way-lesson" className="guide-path"><BookOpenText aria-hidden="true" /> كيف أدرس درساً جديداً؟</Link>
         <Link to="/guide/way-review" className="guide-path"><BookOpenText aria-hidden="true" /> كيف أراجع درساً درسته؟</Link>
         <Link to="/guide/way-exam" className="guide-path"><BookOpenText aria-hidden="true" /> كيف أستعد لامتحان؟</Link>
-        <Link to="/guide/way-tutor" className="guide-path"><BookOpenText aria-hidden="true" /> كيف أستخدم المدرس الذكي؟</Link>
+        {legacy ? <Link to="/guide/way-tutor" className="guide-path"><BookOpenText aria-hidden="true" /> كيف أستخدم المدرس الذكي؟</Link> : <Link to="/guide/test" className="guide-path"><BookOpenText aria-hidden="true" /> كيف أختبر نفسي؟</Link>}
       </div>
 
       <label className="field search guide-search">
         <Search aria-hidden="true" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في الدليل: مثلاً البطاقات، كلمة المرور، الامتحانات…" aria-label="ابحث في الدليل" data-testid="guide-search" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={legacy ? 'ابحث في الدليل: مثلاً البطاقات، كلمة المرور، الامتحانات…' : 'ابحث في الدليل: مثلاً الأخطاء، كلمة المرور، المسائل…'} aria-label="ابحث في الدليل" data-testid="guide-search" />
         {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="مسح البحث"><X aria-hidden="true" /></button>}
       </label>
       {needle && <p className="muted" role="status">{found.length ? `${found.length} من فصول الدليل فيها «${q.trim()}»` : 'لا نتائج. جرّب كلمة أخرى.'}</p>}

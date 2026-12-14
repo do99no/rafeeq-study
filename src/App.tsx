@@ -20,8 +20,11 @@ import { needsPlacement, refreshPlacement } from './services/study/placement'
 import { go } from './router'
 import { AskOrb, FocusPill } from './components/AskOrb'
 import { parseNotebook } from './lib/routes'
+import { useFlags } from './services/study/qbank'
+import { getAccount } from './services/server/account'
 import { startPresence, stopPresence } from './services/server/presence'
 
+const hasSession = () => !!getAccount().session
 const Notebooks = lazy(() => import('./pages/Notebooks'))
 const Workspace = lazy(() => import('./pages/Workspace'))
 const Library = lazy(() => import('./pages/Library'))
@@ -36,8 +39,10 @@ const PageViewer = lazy(() => import('./components/PageViewer'))
 const AdminApp = lazy(() => import('./pages/Admin'))
 const Extra = lazy(() => import('./pages/Extra'))
 const Guide = lazy(() => import('./pages/Guide'))
+const Bank = lazy(() => import('./pages/Bank'))
+const BankHome = lazy(() => import('./pages/Bank').then((m) => ({ default: m.BankHome })))
 
-const TITLES: Record<string, string> = { '/notebooks': 'المواد والدفاتر', '/library': 'الكتب', '/review': 'المراجعة', '/progress': 'التقدم', '/exams': 'الامتحانات والتدريب', '/settings': 'الإعدادات', '/placement': 'تحديد المستوى', '/plan': 'خطة الدراسة', '/extra': 'المحتوى الإضافي', '/guide': 'دليل الاستخدام' }
+const TITLES: Record<string, string> = { '/notebooks': 'المواد والدفاتر', '/library': 'الكتب', '/review': 'المراجعة', '/progress': 'التقدم', '/exams': 'الامتحانات والتدريب', '/settings': 'الإعدادات', '/placement': 'تحديد المستوى', '/plan': 'خطة الدراسة', '/extra': 'المحتوى الإضافي', '/guide': 'دليل الاستخدام', '/bank': 'بنك الأسئلة' }
 
 function useDisplaySettings() {
   const { theme, textSize } = useStore((s) => s.data.settings)
@@ -66,6 +71,16 @@ function StudentApp() {
   const notebookTitle = useStore((s) => s.data.notebooks.find((n) => n.id === notebookId)?.title)
 
   const viewer = useViewer()
+  // طرق الدراسة القديمة مخفية ما لم يُظهرها المسؤول (إعداد قابل للعكس)؛ الدراسة بالأسئلة والأجوبة
+  const flags = useFlags()
+  const legacyPath = /^\/(notebooks|review|library|plan|progress)(\/|$)/.test(path)
+  const blocked = (!flags.legacy && legacyPath) || (!flags.exams && /^\/exams(\/|$)/.test(path)) || (!flags.extra && /^\/extra(\/|$)/.test(path))
+  useEffect(() => {
+    if (blocked) location.replace('#/bank')
+  }, [blocked])
+  useEffect(() => {
+    if (flags.legacy && hasSession()) void import('./services/books/curriculum').then((c) => c.setupCurriculum())
+  }, [flags.legacy])
 
   // فهارس الدروس المحدّثة للكتب المنزّلة، دون إعادة تنزيلها
   useEffect(() => {
@@ -106,7 +121,7 @@ function StudentApp() {
   useEffect(() => {
     if (!student) return
     const book = books.find((b) => b.id === (viewer?.bookId ?? focus?.bookId))
-    setStudying(!!notebookId || !!viewer || path.startsWith('/review') || path.startsWith('/exams'), book ? { subject: book.subject, bookId: book.id, book: book.title, lesson: viewer ? undefined : focus?.title } : undefined)
+    setStudying(!!notebookId || !!viewer || path.startsWith('/review') || path.startsWith('/exams') || path.startsWith('/bank/l/') || path.startsWith('/bank/r/'), book ? { subject: book.subject, bookId: book.id, book: book.title, lesson: viewer ? undefined : focus?.title } : undefined)
   }, [student, notebookId, viewer, path, focus, books])
   useEffect(() => {
     if (!student || !viewer) return
@@ -124,7 +139,11 @@ function StudentApp() {
   }, [path])
   useEffect(() => () => openPage(null), [path, profileId])
 
-  const page = at ? (
+  const page = blocked ? null : path === '/bank' || path.startsWith('/bank/') ? (
+    <Bank path={path} />
+  ) : !flags.legacy && (path === '/' || path.startsWith('/?')) ? (
+    <BankHome />
+  ) : at ? (
     inLessonSpace ? <Workspace key={notebookId} id={at.id} /> : <Subject key={at.id} id={at.id} section={at.section} sub={at.sub} />
   ) : path === '/notebooks' ? (
     <Notebooks />
@@ -164,7 +183,7 @@ function StudentApp() {
         </Suspense>
       )}
       {/* مساحة المادة فيها المحادثة نفسها، والقارئ يأخذ الشاشة كلها */}
-      {!inLessonSpace && !viewer && path !== '/placement' && <AskOrb />}
+      {flags.legacy && !inLessonSpace && !viewer && path !== '/placement' && <AskOrb />}
       {!viewer && <FocusPill />}
       <Toast />
     </>

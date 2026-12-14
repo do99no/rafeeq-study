@@ -54,6 +54,14 @@ export const SCHEMA = [
   // سجل التدقيق الإداري: من فعل ماذا ولمن، دون كلمات مرور أو مفاتيح أو نصوص محادثات
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, admin_id TEXT NOT NULL, action TEXT NOT NULL, target TEXT, detail TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_providers (id TEXT PRIMARY KEY, approved INTEGER NOT NULL DEFAULT 0, approved_at INTEGER, confirm TEXT)`,
+  // بنك الأسئلة والأجوبة (إضافة فقط؛ محتوى الدروس الأصلي في lessons لا يتغير)
+  `CREATE TABLE IF NOT EXISTS qbank (id TEXT PRIMARY KEY, subject TEXT NOT NULL, book_id TEXT NOT NULL, section_id TEXT NOT NULL, kind TEXT NOT NULL, qtype TEXT NOT NULL, level TEXT, q TEXT NOT NULL, answer TEXT NOT NULL, why TEXT, options TEXT, page INTEGER, quote TEXT, verify TEXT NOT NULL DEFAULT 'source', status TEXT NOT NULL DEFAULT 'active', origin TEXT NOT NULL, for_user TEXT, edited INTEGER NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL, updated_by TEXT NOT NULL DEFAULT 'import')`,
+  `CREATE INDEX IF NOT EXISTS qbank_lesson ON qbank (book_id, section_id)`,
+  `CREATE INDEX IF NOT EXISTS qbank_subject ON qbank (subject, status)`,
+  `CREATE INDEX IF NOT EXISTS qbank_for_user ON qbank (for_user)`,
+  `CREATE TABLE IF NOT EXISTS qbank_lessons (book_id TEXT NOT NULL, section_id TEXT NOT NULL, subject TEXT NOT NULL, book_title TEXT NOT NULL, unit TEXT NOT NULL DEFAULT '', unit_ord INTEGER NOT NULL DEFAULT 0, lesson TEXT NOT NULL, lesson_ord INTEGER NOT NULL DEFAULT 0, from_page INTEGER, to_page INTEGER, has_pack INTEGER NOT NULL DEFAULT 1, n INTEGER NOT NULL DEFAULT 0, gaps TEXT, updated INTEGER NOT NULL, PRIMARY KEY (book_id, section_id))`,
+  `CREATE TABLE IF NOT EXISTS qprogress (user_id TEXT NOT NULL, qid TEXT NOT NULL, state TEXT NOT NULL, marked INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, right_n INTEGER NOT NULL DEFAULT 0, wrong_n INTEGER NOT NULL DEFAULT 0, streak INTEGER NOT NULL DEFAULT 0, last INTEGER, due INTEGER, updated INTEGER NOT NULL, PRIMARY KEY (user_id, qid))`,
+  `CREATE TABLE IF NOT EXISTS app_flags (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated INTEGER NOT NULL, updated_by TEXT NOT NULL)`,
 ]
 
 const ready = new WeakSet()

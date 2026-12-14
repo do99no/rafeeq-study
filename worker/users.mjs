@@ -210,7 +210,7 @@ export async function remove(request, env, id, b) {
     DB.prepare("DELETE FROM content_targets WHERE kind = 'user' AND target = ?").bind(id),
     DB.prepare('DELETE FROM logins WHERE user_id = ?').bind(id),
     // السجلات التعليمية تبقى ما لم يُطلب المسح النهائي صراحة (والنسخة الاحتياطية تحفظها 30 يوماً)
-    ...(purge ? ['docs', 'study', 'study_time', 'events', 'plans', 'placement', 'placement_journey', 'presence_day', 'study_credit'].map((t) => DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id)) : []),
+    ...(purge ? ['docs', 'study', 'study_time', 'events', 'plans', 'placement', 'placement_journey', 'presence_day', 'study_credit', 'qprogress'].map((t) => DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id)) : []),
   ])
   await audit(DB, me, 'user:delete', id, { purge, backup })
   return { ok: true, backup }

@@ -58,7 +58,10 @@ export async function beginStudent(user: User): Promise<{ empty: boolean }> {
     /* دون اتصال */
   }
   // المنهج والمحتوى الجاهز بعد وصول بيانات الطالب، كي لا تتكرر دفاتره
-  void import('../books/curriculum').then((c) => c.setupCurriculum())
+  // المنهج القديم (فهارس الكتب وحزم الدروس) لا يُنزَّل ما دامت الدراسة بالأسئلة والأجوبة وحدها ظاهرة
+  void import('../study/qbank').then((q) => {
+    if (q.legacyOn()) void import('../books/curriculum').then((c) => c.setupCurriculum())
+  })
   return { empty }
 }
 

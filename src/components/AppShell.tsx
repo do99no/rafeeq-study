@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Cloud, CloudOff, GraduationCap, House, LogOut, Menu, NotebookTabs, CalendarDays, RefreshCw, Search, Timer, Users } from 'lucide-react'
+import { Cloud, CloudOff, Database, GraduationCap, House, LogOut, Menu, NotebookTabs, CalendarDays, RefreshCw, RotateCcw, Search, Timer, Users, Zap } from 'lucide-react'
+import { useFlags } from '../services/study/qbank'
 import { useAccount } from '../services/server/account'
 import { signOut } from '../services/server/session'
 import { useSync } from '../services/server/sync'
@@ -117,10 +118,19 @@ const TABS = [
   { to: '/plan', label: 'الخطة', icon: CalendarDays },
   { to: '/review', label: 'المراجعة', icon: GraduationCap },
 ]
+/** الدراسة بالأسئلة والأجوبة: الرئيسية (المواد)، والأخطاء، والمراجعة السريعة، والبنك الكامل */
+const BANK_TABS = [
+  { to: '/', label: 'المواد', icon: House },
+  { to: '/bank/r/mistakes', label: 'الأخطاء', icon: RotateCcw },
+  { to: '/bank/r/quick', label: 'مراجعة سريعة', icon: Zap },
+  { to: '/bank/all', label: 'البنك الكامل', icon: Database },
+]
 function TabBar({ path, onMenu }: { path: string; onMenu: () => void }) {
+  const flags = useFlags()
+  const TABS_NOW = flags.legacy ? TABS : BANK_TABS
   return (
     <nav className="tabbar" aria-label="التنقل السريع">
-      {TABS.map(({ to, label, icon: Icon }) => {
+      {TABS_NOW.map(({ to, label, icon: Icon }) => {
         const active = to === '/' ? path === '/' : path.startsWith(to)
         return (
           <Link key={to} to={to} className="tab" aria-current={active ? 'page' : undefined}>

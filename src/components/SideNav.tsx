@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
   Archive, BookOpenCheck, CircleHelp, Sparkles, CalendarDays, ChartNoAxesColumn, ChevronDown, ClipboardList, Database, FileText, GraduationCap, House, Layers,
-  FileCheck, Library, ListChecks, Network, NotebookPen, NotebookTabs, PanelRightClose, PanelRightOpen, Scale, Search, Settings, Target, WandSparkles, type LucideIcon,
+  FileCheck, Library, ListChecks, Network, NotebookPen, NotebookTabs, PanelRightClose, PanelRightOpen, RotateCcw, Scale, Search, Settings, Star, Target, WandSparkles, Zap, type LucideIcon,
 } from 'lucide-react'
 import { num } from '../lib/format'
 import { nav, openSearch, useNav } from '../lib/navState'
@@ -11,6 +11,7 @@ import { inLesson, lessonPath, parseNotebook } from '../lib/routes'
 import { usePlacement } from '../services/study/placement'
 import { useData } from '../store/store'
 import { SidebarTools } from './SidebarTools'
+import { useFlags, useTree } from '../services/study/qbank'
 
 /**
  * القائمة الجانبية الرئيسية: مجموعات بعناوين واضحة، وكل عنصر باسمه وأيقونته،
@@ -38,6 +39,12 @@ export const EXAM_TABS = [
 
 const isAt = (path: string, to: string) => (to === '/' ? path === '/' : path === to || path.startsWith(to + '/'))
 
+/** الفهرس يُجلب فقط حين تظهر الدراسة بالأسئلة والأجوبة */
+function useTreeIf(on: boolean) {
+  const t = useTree(on)
+  return on ? t : { tree: null }
+}
+
 /** بنية القائمة، يشترك فيها الشريط الجانبي وقائمة الهاتف والبحث السريع */
 export function useNavModel(path: string): NavGroup[] {
   const { notebooks, outputs } = useData()
@@ -51,6 +58,42 @@ export function useNavModel(path: string): NavGroup[] {
   const subjects = [...byTitle.values()].sort((a, b) => a.title.localeCompare(b.title, 'ar'))
   const lessonNb = here ? notebooks.find((n) => n.id === here) : [...notebooks].filter((n) => n.focus).sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)[0]
   const count = (k: string) => outputs.filter((o) => o.data.kind === k).length
+  const flags = useFlags()
+  const { tree } = useTreeIf(online && !flags.legacy)
+  const me: NavGroup = {
+    id: 'me',
+    label: 'الحساب',
+    items: [
+      ...(flags.legacy ? [{ id: 'library', to: '/library', label: 'كل الكتب', short: 'الكتب', icon: Library }] : []),
+      ...(placement?.journey ? [{ id: 'placement', to: '/placement', label: 'تحديد المستوى', short: 'المستوى', icon: Target }] : []),
+      { id: 'settings', to: '/settings', label: 'الحساب والإعدادات', short: 'الإعدادات', icon: Settings },
+      { id: 'guide', to: '/guide', label: 'دليل الاستخدام', short: 'الدليل', icon: CircleHelp },
+    ],
+  }
+  // الدراسة بالأسئلة والأجوبة وحدها: لا تظهر أدوات الشرح والملخصات والخرائط والبطاقات وأوراق العمل القديمة
+  if (online && !flags.legacy) {
+    const bankSubjects = [...new Set((tree?.lessons ?? []).map((l) => l.subject))]
+    const extra = [
+      ...(flags.exams ? [{ id: 'exams', to: '/exams', label: 'امتحانات الشهادة', short: 'الامتحانات', icon: FileCheck }] : []),
+      ...(flags.extra ? [{ id: 'extra', to: '/extra', label: 'المحتوى الإضافي', short: 'إضافي', icon: Sparkles }] : []),
+    ]
+    return [
+      { id: 'main', items: [{ id: 'home', to: '/', label: 'الرئيسية', icon: House }] },
+      {
+        id: 'study',
+        label: 'ادرس بالأسئلة والأجوبة',
+        items: [
+          { id: 'bank', to: '/bank', label: 'المواد وبنك الأسئلة', short: 'المواد', icon: NotebookTabs, badge: bankSubjects.length || undefined, children: bankSubjects.map((s) => ({ id: `bs-${s}`, to: `/bank/s/${encodeURIComponent(s)}`, label: s, icon: BookOpenCheck })) },
+          { id: 'mistakes', to: '/bank/r/mistakes', label: 'مراجعة الأخطاء', short: 'الأخطاء', icon: RotateCcw },
+          { id: 'quick', to: '/bank/r/quick', label: 'مراجعة سريعة', short: 'سريعة', icon: Zap },
+          { id: 'marked', to: '/bank/r/marked', label: 'الأسئلة المهمة', short: 'المهمة', icon: Star },
+          { id: 'all', to: '/bank/all', label: 'بنك الأسئلة الكامل', short: 'الكامل', icon: Database },
+        ],
+      },
+      ...(extra.length ? [{ id: 'all-subjects', label: 'إضافي', items: extra }] : []),
+      me,
+    ]
+  }
   return [
     { id: 'main', items: [{ id: 'home', to: '/', label: 'الرئيسية', icon: House }] },
     {
@@ -176,6 +219,7 @@ function Row({ item, path, depth, onDone, rail }: { item: NavItem; path: string;
 /** القائمة نفسها: في الشريط الجانبي (قابلة للطي) وفي قائمة الهاتف */
 export function SideNav({ path, onDone, rail = false, footer }: { path: string; onDone?: () => void; rail?: boolean; footer?: ReactNode }) {
   const groups = useNavModel(path)
+  const bank = !useFlags().legacy && !!useAccount().session
   const scroller = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
   // مؤشر واضح عند وجود عناصر أسفل الجزء الظاهر
@@ -193,9 +237,9 @@ export function SideNav({ path, onDone, rail = false, footer }: { path: string; 
   }, [rail])
   return (
     <div className="snav" data-rail={rail || undefined}>
-      <button className="snav-search" onClick={() => (onDone?.(), openSearch())} title="ابحث عن مادة أو درس أو أداة (Ctrl+K)">
+      <button className="snav-search" onClick={() => (onDone?.(), openSearch())} title={bank ? 'ابحث عن مادة أو درس (Ctrl+K)' : 'ابحث عن مادة أو درس أو أداة (Ctrl+K)'}>
         <Search aria-hidden="true" />
-        <span className="snav-label">{rail ? 'بحث' : 'ابحث عن درس أو أداة…'}</span>
+        <span className="snav-label">{rail ? 'بحث' : bank ? 'ابحث عن درس…' : 'ابحث عن درس أو أداة…'}</span>
         {!rail && <kbd>Ctrl K</kbd>}
       </button>
       <div className="snav-scroll" ref={scroller}>

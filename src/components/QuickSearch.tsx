@@ -10,6 +10,8 @@ import { packOf, usePacks } from '../services/study/lessonPack'
 import { useData } from '../store/store'
 import { Dialog } from './Dialog'
 import { useNavModel } from './SideNav'
+import { useFlags, useTree } from '../services/study/qbank'
+import { useAccount } from '../services/server/account'
 
 interface Hit { key: string; label: string; where: string; icon: LucideIcon; run: () => void; text: string; unit?: boolean }
 
@@ -46,6 +48,9 @@ export function QuickSearch({ path }: { path: string }) {
 function Palette({ path, onClose }: { path: string; onClose: () => void }) {
   usePacks()
   const groups = useNavModel(path)
+  const flags = useFlags()
+  const bank = !!useAccount().session && !flags.legacy
+  const { tree } = useTree(bank)
   const { notebooks } = useData()
   const docs = useDocs()
   const [q, setQ] = useState('')
@@ -57,9 +62,15 @@ function Palette({ path, onClose }: { path: string; onClose: () => void }) {
     for (const g of groups)
       for (const it of g.items) {
         if (it.to || it.act) hits.push({ key: it.id, label: it.label, where: g.label ?? 'رفيق', icon: it.icon, text: `${it.label} ${g.label ?? ''}`, run: done(() => (it.act ? it.act() : go(it.to!))) })
-        if (it.id === 'subjects') continue // المواد تأتي أدناه بدروسها
+        if (it.id === 'subjects' || it.id === 'bank') continue // المواد تأتي أدناه بدروسها
         for (const k of it.children ?? []) hits.push({ key: k.id, label: k.label, where: it.label, icon: k.icon, text: `${k.label} ${it.label}`, run: done(() => go(k.to!)) })
       }
+    // الدراسة بالأسئلة والأجوبة: المواد ودروس بنك الأسئلة فقط (لا أدوات الشرح القديمة)
+    if (bank) {
+      for (const s of new Set((tree?.lessons ?? []).map((l) => l.subject))) hits.push({ key: `bs-${s}`, label: s, where: 'مادة', icon: NotebookTabs, text: `${s} مادة`, run: done(() => go(`/bank/s/${encodeURIComponent(s)}`)) })
+      for (const l of tree?.lessons ?? []) hits.push({ key: `ls-${l.b}-${l.s}`, label: l.lesson, where: `درس · ${l.subject} · ${l.unit}`, icon: BookOpen, text: `${l.lesson} ${l.unit} ${l.subject}`, run: done(() => go(`/bank/l/${encodeURIComponent(l.b)}/${encodeURIComponent(l.s)}`)) })
+      return hits
+    }
     const subjects = notebooks.filter((n) => n.bookIds.length)
     for (const n of subjects) hits.push({ key: `nb-${n.id}`, label: n.title, where: 'مادة', icon: NotebookTabs, text: `${n.title} مادة`, run: done(() => go(`/notebooks/${n.id}`)) })
     // أدوات الدرس المفتوح (أو آخر درس)
@@ -75,7 +86,7 @@ function Palette({ path, onClose }: { path: string; onClose: () => void }) {
         for (const s of seen.has(bookId) ? [] : (seen.add(bookId), lessonsOf(docs[bookId])))
           hits.push({ key: `ls-${bookId}-${s.id}`, unit: s.level === 1, label: s.title, where: s.level === 1 ? `وحدة · ${n.title}` : `درس · ${n.title}`, icon: BookOpen, text: `${s.title} ${n.title}`, run: done(() => startStudy(bookId, focusOf(bookId, s))) })
     return hits
-  }, [groups, notebooks, docs, path, onClose])
+  }, [groups, notebooks, docs, path, onClose, bank, tree])
   const nq = normAr(q)
   const words = nq.split(/\s+/).filter(Boolean)
   // الأقرب أولاً: ما يبدأ اسمه بالكلمة، ثم ما يحتويها في اسمه، ثم في مكانه
@@ -98,7 +109,7 @@ function Palette({ path, onClose }: { path: string; onClose: () => void }) {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="اكتب اسم درس أو مادة أو أداة: الموجات، ملخص، أوراق العمل…"
+            placeholder={bank ? 'اكتب اسم درس أو مادة: الموجات، المصفوفات…' : 'اكتب اسم درس أو مادة أو أداة: الموجات، ملخص، أوراق العمل…'}
             aria-label="ابحث في رفيق"
             role="combobox"
             aria-expanded="true"
@@ -111,7 +122,7 @@ function Palette({ path, onClose }: { path: string; onClose: () => void }) {
             }}
           />
         </label>
-        {!q && <p className="qs-hint">الأقسام والمواد وأدوات الدرس المفتوح. اكتب للبحث في كل دروس المنهج.</p>}
+        {!q && <p className="qs-hint">{bank ? 'الأقسام والمواد. اكتب للبحث في كل دروس بنك الأسئلة.' : 'الأقسام والمواد وأدوات الدرس المفتوح. اكتب للبحث في كل دروس المنهج.'}</p>}
         {found.length === 0 ? (
           <p className="qs-hint">لا نتيجة لـ«{q}». جرّب كلمة أقصر.</p>
         ) : (

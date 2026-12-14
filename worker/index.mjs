@@ -21,6 +21,7 @@ import * as placement from './placement.mjs'
 import * as demo from './demo.mjs'
 import * as users from './users.mjs'
 import * as content from './content.mjs'
+import * as qbank from './qbank.mjs'
 import { allowedOf } from './placement.mjs'
 
 // صور الصفحات تكبر الطلب: حتى 4 صور JPEG
@@ -203,6 +204,27 @@ async function accounts(request, env, url) {
   const ap = p.match(/^\/admin\/ai\/providers\/([a-z]+)$/)
   if (ap && m === 'PUT') return J(await aiadmin.approve(request, env, ap[1], await jsonBody(request)))
   // المحتوى الإضافي: القراءة لكل جلسة بعد التحقق من الصلاحية، والكتابة للمسؤول فقط (كل دالة تتحقق بنفسها)
+  // بنك الأسئلة والأجوبة (الاستجابات تحدد ترويسات التخزين بنفسها)
+  if (m === 'GET' && p === '/flags') return await qbank.flags(request, env)
+  if (m === 'GET' && p === '/qbank/tree') return await qbank.tree(request, env)
+  if (m === 'GET' && p === '/qbank/progress') return await qbank.progress(request, env)
+  if (m === 'POST' && p === '/qbank/progress') return await qbank.record(request, env, await jsonBody(request))
+  if (m === 'GET' && p === '/qbank/review') return await qbank.review(request, env)
+  if (m === 'GET' && p === '/qbank/search') return await qbank.search(request, env)
+  const qlx = p.match(/^\/qbank\/lesson\/([^/]+)\/([^/]+)$/)
+  if (qlx && m === 'GET') return await qbank.lesson(request, env, decodeURIComponent(qlx[1]), decodeURIComponent(qlx[2]))
+  if (m === 'GET' && p === '/admin/qbank') return await qbank.adminList(request, env)
+  if (m === 'POST' && p === '/admin/qbank') return await qbank.create(request, env, await jsonBody(request, 30_000))
+  if (m === 'GET' && p === '/admin/qbank/coverage') return await qbank.coverage(request, env)
+  if (m === 'GET' && p === '/admin/flags') return await qbank.adminFlags(request, env)
+  if (m === 'PUT' && p === '/admin/flags') return await qbank.putFlags(request, env, await jsonBody(request))
+  const qst = p.match(/^\/admin\/qbank\/student\/([a-z0-9_-]+)$/)
+  if (qst && m === 'GET') return await qbank.studentSummary(request, env, qst[1])
+  const qa = p.match(/^\/admin\/qbank\/(q[a-z]?-[a-z0-9]+)(?:\/(status|restore))?$/)
+  if (qa && !qa[2] && m === 'PUT') return await qbank.update(request, env, qa[1], await jsonBody(request, 30_000))
+  if (qa && !qa[2] && m === 'DELETE') return await qbank.remove(request, env, qa[1], await jsonBody(request))
+  if (qa && qa[2] === 'status' && m === 'POST') return await qbank.setStatus(request, env, qa[1], await jsonBody(request))
+  if (qa && qa[2] === 'restore' && m === 'POST') return await qbank.restore(request, env, qa[1])
   if (m === 'GET' && p === '/content') return J(await content.mine(request, env))
   const ct = p.match(/^\/content\/([a-z0-9-]+)(?:\/(file|cover))?$/)
   if (ct && m === 'GET') return ct[2] ? await content.file(request, env, ct[1], ct[2]) : J(await content.get(request, env, ct[1]))
@@ -245,7 +267,7 @@ async function accounts(request, env, url) {
 
 async function handle(request, env, ctx) {
   const url = new URL(request.url)
-  if (/^\/(auth|data|track|plan|admin|lessons|placement|presence|papers|content)(\/|$)/.test(url.pathname)) {
+  if (/^\/(auth|data|track|plan|admin|lessons|placement|presence|papers|content|qbank|flags)(\/|$)/.test(url.pathname)) {
     const res = await accounts(request, env, url)
     if (res) return res
     throw new HttpError(404, 'not_found')

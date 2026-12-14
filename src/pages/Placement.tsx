@@ -9,6 +9,7 @@ import { load, remove, save } from '../services/storage/local'
 import { analyze, offlineKey, refreshPlacement, savePlacement, startPlacement, submitPlacement, usePlacement, type PlacementExam, type PlacementSubject, type SubjectResult } from '../services/study/placement'
 import { actions, getState } from '../store/store'
 import { openPage } from '../store/viewer'
+import { legacyOn } from '../services/study/qbank'
 import { toast } from '../store/toast'
 
 const LEVEL = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' } as const
@@ -302,6 +303,8 @@ function Report({ results, order }: { results: SubjectResult[]; order: string[] 
   useImportMistakes(results)
   if (!r || !a) return null
   const open = (bookId: string, sectionId: string) => {
+    // الدراسة بالأسئلة والأجوبة: الدرس نفسه في بنك الأسئلة
+    if (!legacyOn()) return go(`/bank/l/${encodeURIComponent(bookId)}/${encodeURIComponent(sectionId)}`)
     const s = docs[bookId]?.sections.find((x) => x.id === sectionId)
     if (s) startStudy(bookId, focusOf(bookId, s))
     else startStudy(bookId)
@@ -378,7 +381,7 @@ function Report({ results, order }: { results: SubjectResult[]; order: string[] 
             <blockquote className="answer-src">{x.quote.slice(0, 320)}{x.quote.length > 320 ? '…' : ''}</blockquote>
             <p className="answer-meta">
               <span>{x.book} · {x.lesson} · ص {x.printed ?? num(x.page)}</span>
-              <button className="text-link" onClick={() => openPage({ bookId: x.bookId, page: x.page, quote: x.quote })}><FileText aria-hidden="true" /> الصفحة</button>
+              {legacyOn() && <button className="text-link" onClick={() => openPage({ bookId: x.bookId, page: x.page, quote: x.quote })}><FileText aria-hidden="true" /> الصفحة</button>}
               {!x.ok && <button className="text-link" onClick={() => open(x.bookId, x.sectionId)}>ادرس الدرس <ChevronLeft aria-hidden="true" /></button>}
             </p>
           </li>
