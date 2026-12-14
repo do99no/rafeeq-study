@@ -219,7 +219,10 @@ function Row({ item, path, depth, onDone, rail }: { item: NavItem; path: string;
 /** القائمة نفسها: في الشريط الجانبي (قابلة للطي) وفي قائمة الهاتف */
 export function SideNav({ path, onDone, rail = false, footer }: { path: string; onDone?: () => void; rail?: boolean; footer?: ReactNode }) {
   const groups = useNavModel(path)
-  const bank = !useFlags().legacy && !!useAccount().session
+  // الخطّافان يُستدعيان دائماً (لا اختصار بـ &&) حتى لا يتغير ترتيبهما حين يتبدّل الإعداد
+  const legacy = useFlags().legacy
+  const signedIn = !!useAccount().session
+  const bank = !legacy && signedIn
   const scroller = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
   // مؤشر واضح عند وجود عناصر أسفل الجزء الظاهر
