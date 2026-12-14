@@ -42,6 +42,17 @@ export const SCHEMA = [
   // حساب العرض التجريبي (worker/demo.mjs): التفعيل والحدود، وعدّاد الاستخدام اليومي
   `CREATE TABLE IF NOT EXISTS demo_config (id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0, limits TEXT NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS demo_usage (day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind))`,
+  // إدارة المستخدمين (worker/users.mjs): الحالة والمواد المسموحة وتغيير كلمة المرور الإجباري. غياب الصف = القواعد الأصلية
+  `CREATE TABLE IF NOT EXISTS user_meta (user_id TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'active', subjects TEXT, must_change INTEGER NOT NULL DEFAULT 0, created_by TEXT, note TEXT, updated INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, name TEXT NOT NULL, created INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS group_members (group_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (group_id, user_id))`,
+  // المحتوى الإضافي (worker/content.mjs): مستقل عن الدروس والكتب الأصلية، ويُتاح حسب الجمهور والتاريخ والمادة
+  `CREATE TABLE IF NOT EXISTS content (id TEXT PRIMARY KEY, type TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', subject TEXT, book_id TEXT, section_id TEXT, lesson TEXT, body TEXT NOT NULL DEFAULT '', link TEXT, file TEXT, cover TEXT, author TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'draft', publish_at INTEGER, expire_at INTEGER, created_by TEXT NOT NULL, created INTEGER NOT NULL, updated_by TEXT NOT NULL, updated INTEGER NOT NULL, published_by TEXT, published_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS content_targets (content_id TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (content_id, kind, target))`,
+  `CREATE TABLE IF NOT EXISTS content_history (id INTEGER PRIMARY KEY AUTOINCREMENT, content_id TEXT NOT NULL, at INTEGER NOT NULL, admin_id TEXT NOT NULL, action TEXT NOT NULL, snapshot TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS content_history_c ON content_history(content_id, at)`,
+  // سجل التدقيق الإداري: من فعل ماذا ولمن، دون كلمات مرور أو مفاتيح أو نصوص محادثات
+  `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, admin_id TEXT NOT NULL, action TEXT NOT NULL, target TEXT, detail TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_providers (id TEXT PRIMARY KEY, approved INTEGER NOT NULL DEFAULT 0, approved_at INTEGER, confirm TEXT)`,
 ]
 

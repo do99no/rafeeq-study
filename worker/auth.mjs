@@ -108,10 +108,11 @@ export async function sessionUser(request, env) {
   if (!DB) return null
   const id = await sha256(token)
   const now = Date.now()
-  const row = await one(DB, 'SELECT s.id, s.expires, s.seen, u.id AS uid, u.role, u.name, d.enabled AS demo_on FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN demo_config d ON d.id = u.id WHERE s.id = ?', id)
+  const row = await one(DB, 'SELECT s.id, s.expires, s.seen, u.id AS uid, u.role, u.name, d.enabled AS demo_on, m.status AS ustatus, m.subjects AS usubjects, m.must_change FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN demo_config d ON d.id = u.id LEFT JOIN user_meta m ON m.user_id = u.id WHERE s.id = ?', id)
   if (!row) return null
   // حساب العرض المعطَّل: تسقط جلسته عند أول طلب حتى لو بقي رمزها في متصفح
-  if (row.role === 'demo' && !row.demo_on) {
+  // حساب معطَّل أو مؤرشف من «إدارة المستخدمين»، أو حساب العرض المعطَّل: تسقط جلسته عند أول طلب
+  if ((row.role === 'demo' && !row.demo_on) || (row.ustatus && row.ustatus !== 'active')) {
     await run(DB, 'DELETE FROM sessions WHERE id = ?', id)
     await onEnd(DB, id, 'disabled')
     return null
@@ -122,12 +123,14 @@ export async function sessionUser(request, env) {
     return null
   }
   if (now - row.seen > 10 * 60_000) await run(DB, 'UPDATE sessions SET seen = ? WHERE id = ?', now, id)
-  return { id: row.uid, role: row.role, name: row.name, session: id }
+  return { id: row.uid, role: row.role, name: row.name, session: id, subjects: row.usubjects ? JSON.parse(row.usubjects) : null, mustChange: !!row.must_change }
 }
 
-export async function requireUser(request, env, role) {
+export async function requireUser(request, env, role, opts = {}) {
   const u = await sessionUser(request, env)
   if (!u) throw new HttpError(401, 'session')
+  // كلمة مرور مؤقتة: لا شيء قبل تغييرها إلا معرفة الحساب وتغيير الكلمة والخروج
+  if (u.mustChange && !opts.allowMustChange) throw new HttpError(403, 'must_change')
   // حساب العرض يُعامل كطالب في مسارات الطالب (ببياناته الخاصة)، ولا يصل أبداً إلى مسارات المسؤول
   if (role && u.role !== role && !(role === 'student' && u.role === 'demo')) throw new HttpError(403, 'forbidden')
   return u
@@ -190,17 +193,26 @@ export async function login(b, env, request) {
   }
   // حساب العرض المعطَّل لا يدخل حتى بكلمة مرور صحيحة
   if (u.role === 'demo' && !(await configOf(DB)).enabled) throw new HttpError(403, 'disabled')
+  const meta = await one(DB, 'SELECT status, must_change FROM user_meta WHERE user_id = ?', u.id)
+  if (meta && meta.status !== 'active') throw new HttpError(403, 'disabled')
+  const { token, expires } = await newSession(DB, u.id)
+  return { token, expires, user: { id: u.id, role: u.role, name: u.name, ...(meta?.must_change ? { mustChange: true } : {}) } }
+}
+
+/** جلسة جديدة (الدخول، أو بعد تغيير المستخدم كلمته بنفسه) */
+async function newSession(DB, userId) {
+  const now = Date.now()
   const token = randomToken()
   const expires = now + SESSION_DAYS * 86400_000
   const sid = await sha256(token)
   await DB.batch([
-    DB.prepare('UPDATE users SET failed = 0, locked_until = 0 WHERE id = ?').bind(u.id),
-    DB.prepare('INSERT INTO logins (user_id, last, n) VALUES (?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET last = excluded.last, n = n + 1').bind(u.id, now),
-    DB.prepare('INSERT INTO sessions (id, user_id, created, expires, seen) VALUES (?, ?, ?, ?, ?)').bind(sid, u.id, now, expires, now),
-    DB.prepare('INSERT INTO login_log (user_id, session_id, login_at, last_seen) VALUES (?, ?, ?, ?)').bind(u.id, sid, now, now),
+    DB.prepare('UPDATE users SET failed = 0, locked_until = 0 WHERE id = ?').bind(userId),
+    DB.prepare('INSERT INTO logins (user_id, last, n) VALUES (?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET last = excluded.last, n = n + 1').bind(userId, now),
+    DB.prepare('INSERT INTO sessions (id, user_id, created, expires, seen) VALUES (?, ?, ?, ?, ?)').bind(sid, userId, now, expires, now),
+    DB.prepare('INSERT INTO login_log (user_id, session_id, login_at, last_seen) VALUES (?, ?, ?, ?)').bind(userId, sid, now, now),
     DB.prepare('DELETE FROM sessions WHERE expires < ?').bind(now),
   ])
-  return { token, expires, user: { id: u.id, role: u.role, name: u.name } }
+  return { token, expires }
 }
 
 export async function logout(request, env) {
@@ -214,12 +226,14 @@ export async function logout(request, env) {
 }
 
 export async function changeOwn(b, env, request) {
-  const u = await requireUser(request, env)
+  const u = await requireUser(request, env, undefined, { allowMustChange: true })
   const DB = await needDB(env)
   const row = await one(DB, 'SELECT salt, hash, iters FROM users WHERE id = ?', u.id)
   if (!(await verify(row, { password: b.current, proof: b.currentProof }, env))) throw new HttpError(401, 'login')
   await setPassword(DB, u.id, b.next !== undefined ? { password: b.next } : b, env)
-  return { ok: true }
+  await run(DB, 'UPDATE user_meta SET must_change = 0, updated = ? WHERE user_id = ?', Date.now(), u.id)
+  // تغيير الكلمة ينهي كل الجلسات؛ يُعاد للمستخدم رمز جديد كي لا يُطرد من الجهاز الذي غيّرها منه
+  return { ok: true, ...(await newSession(DB, u.id)) }
 }
 
 /** المسؤول يحدد كلمة مرور طالب أو يعيد تعيينها، فتنتهي جلسات الطالب */

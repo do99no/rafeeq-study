@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
-  Archive, BookOpenCheck, CalendarDays, ChartNoAxesColumn, ChevronDown, ClipboardList, Database, FileText, GraduationCap, House, Layers,
+  Archive, BookOpenCheck, CircleHelp, Sparkles, CalendarDays, ChartNoAxesColumn, ChevronDown, ClipboardList, Database, FileText, GraduationCap, House, Layers,
   FileCheck, Library, ListChecks, Network, NotebookPen, NotebookTabs, PanelRightClose, PanelRightOpen, Scale, Search, Settings, Target, WandSparkles, type LucideIcon,
 } from 'lucide-react'
 import { num } from '../lib/format'
 import { nav, openSearch, useNav } from '../lib/navState'
 import { Link } from '../router'
+import { useAccount } from '../services/server/account'
 import { inLesson, lessonPath, parseNotebook } from '../lib/routes'
 import { usePlacement } from '../services/study/placement'
 import { useData } from '../store/store'
@@ -41,6 +42,7 @@ const isAt = (path: string, to: string) => (to === '/' ? path === '/' : path ===
 export function useNavModel(path: string): NavGroup[] {
   const { notebooks, outputs } = useData()
   const placement = usePlacement()
+  const online = !!useAccount().session
   const here = parseNotebook(path)?.id
   // مادة واحدة لكل اسم في القائمة (المفتوحة الآن أو الأحدث)؛ كل الدفاتر في صفحة «المواد»
   const byTitle = new Map<string, (typeof notebooks)[number]>()
@@ -80,6 +82,7 @@ export function useNavModel(path: string): NavGroup[] {
           children: EXAM_TABS.map((t) => ({ id: `ex-${t.id}`, to: `/exams/${t.id}`, label: t.label, icon: t.icon })),
         },
         { id: 'progress', to: '/progress', label: 'تقدمي وإنجازاتي', short: 'تقدمي', icon: ChartNoAxesColumn },
+        ...(online ? [{ id: 'extra', to: '/extra', label: 'المحتوى الإضافي', short: 'إضافي', icon: Sparkles }] : []),
       ],
     },
     {
@@ -89,6 +92,7 @@ export function useNavModel(path: string): NavGroup[] {
         { id: 'library', to: '/library', label: 'كل الكتب', short: 'الكتب', icon: Library },
         ...(placement?.journey ? [{ id: 'placement', to: '/placement', label: 'تحديد المستوى', short: 'المستوى', icon: Target }] : []),
         { id: 'settings', to: '/settings', label: 'الحساب والإعدادات', short: 'الإعدادات', icon: Settings },
+        { id: 'guide', to: '/guide', label: 'دليل الاستخدام', short: 'الدليل', icon: CircleHelp },
       ],
     },
   ]

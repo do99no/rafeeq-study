@@ -28,7 +28,7 @@ export async function index(request, env) {
   const rows = await all(DB, "SELECT book_id, section_id, title, parts, status, model, updated, size, json_extract(json, '$.subject') AS subject FROM lessons ORDER BY book_id, section_id")
   const x = excludedOf(u)
   // hold: بصمة أسئلة تحديد المستوى المحجوبة؛ تغيّرها يجعل المتصفح يعيد تنزيل الحزم
-  return { hold: await holdKey(DB, u), lessons: rows.filter((r) => (u.role === 'admin' || r.status !== 'hidden') && (!x || r.subject !== x)).map((r) => ({ bookId: r.book_id, sectionId: r.section_id, title: r.title, parts: JSON.parse(r.parts), status: r.status, model: r.model, updated: r.updated, size: r.size })) }
+  return { hold: await holdKey(DB, u), lessons: rows.filter((r) => (u.role === 'admin' || r.status !== 'hidden') && !x.includes(r.subject)).map((r) => ({ bookId: r.book_id, sectionId: r.section_id, title: r.title, parts: JSON.parse(r.parts), status: r.status, model: r.model, updated: r.updated, size: r.size })) }
 }
 
 /** كل دروس كتاب جاهزة دفعة واحدة */
@@ -39,7 +39,7 @@ export async function ofBook(request, env, book) {
   const rows = await all(DB, 'SELECT section_id, json, status, updated FROM lessons WHERE book_id = ?', book)
   // المادة المستثناة للطالب: ممنوعة من الخادم ولو طُلبت مباشرة
   const x = excludedOf(u)
-  if (x && rows.some((r) => JSON.parse(r.json).subject === x)) throw new HttpError(403, 'subject')
+  if (x.length && rows.some((r) => x.includes(JSON.parse(r.json).subject))) throw new HttpError(403, 'subject')
   // أسئلة تحديد المستوى لا تصل إلى الطالب ضمن الدرس قبل أن تظهر نتائجه
   const held = await heldFor(DB, u, book)
   const strip = (p) => (held?.size && Array.isArray(p.quiz) ? { ...p, quiz: p.quiz.filter((x) => !held.has(x?.q)) } : p)

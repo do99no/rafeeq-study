@@ -29,7 +29,7 @@ const fmt = (ms?: number | null) => (ms ? new Date(ms).toLocaleString('ar-EG', {
 const REASON: Record<string, string> = { logout: 'تسجيل خروج', expired: 'انتهت الصلاحية', disabled: 'عُطّل الحساب', revoked: 'أُبطلت الجلسة', timeout: 'انقطاع' }
 const ID = 'rafeeq-demo'
 /** كلمة مرور عشوائية قوية من المتصفح (بلا أحرف ملتبسة)، لا تُرسل إلى الخادم: يُرسل برهانها فقط */
-function strongPassword(n = 20) {
+export function strongPassword(n = 20) {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
   const out: string[] = []
   const buf = new Uint32Array(n * 2)

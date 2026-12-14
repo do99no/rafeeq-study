@@ -11,7 +11,7 @@ import { openPage, useViewer } from './store/viewer'
 import { initAccounts, useAccount } from './services/server/account'
 import { beginStudent } from './services/server/session'
 import { logEvent, setStudying, setTask } from './services/server/tracker'
-import { Login, Setup } from './pages/Login'
+import { ForceChange, Login, Setup } from './pages/Login'
 import { ImportLocal } from './components/ImportLocal'
 import { UpdateBanner } from './components/UpdateBanner'
 import { ReadAloudBar } from './components/ReadAloudBar'
@@ -34,8 +34,10 @@ const Subject = lazy(() => import('./pages/Subject'))
 const Placement = lazy(() => import('./pages/Placement'))
 const PageViewer = lazy(() => import('./components/PageViewer'))
 const AdminApp = lazy(() => import('./pages/Admin'))
+const Extra = lazy(() => import('./pages/Extra'))
+const Guide = lazy(() => import('./pages/Guide'))
 
-const TITLES: Record<string, string> = { '/notebooks': 'المواد والدفاتر', '/library': 'الكتب', '/review': 'المراجعة', '/progress': 'التقدم', '/exams': 'الامتحانات والتدريب', '/settings': 'الإعدادات', '/placement': 'تحديد المستوى', '/plan': 'خطة الدراسة' }
+const TITLES: Record<string, string> = { '/notebooks': 'المواد والدفاتر', '/library': 'الكتب', '/review': 'المراجعة', '/progress': 'التقدم', '/exams': 'الامتحانات والتدريب', '/settings': 'الإعدادات', '/placement': 'تحديد المستوى', '/plan': 'خطة الدراسة', '/extra': 'المحتوى الإضافي', '/guide': 'دليل الاستخدام' }
 
 function useDisplaySettings() {
   const { theme, textSize } = useStore((s) => s.data.settings)
@@ -138,6 +140,10 @@ function StudentApp() {
     <Plan />
   ) : path === '/progress' ? (
     <Progress />
+  ) : path === '/extra' || path.startsWith('/extra/') ? (
+    <Extra id={path.split('/')[2]} />
+  ) : path === '/guide' || path.startsWith('/guide/') ? (
+    <Guide section={path.split('/')[2]} />
   ) : path === '/settings' ? (
     <Settings />
   ) : (
@@ -189,6 +195,14 @@ export function App() {
     return (
       <>
         {acct.status?.setup ? <Setup onDone={() => {}} /> : <Login status={acct.status ?? { accounts: true }} onDone={() => {}} />}
+        <Toast />
+      </>
+    )
+  // حساب أنشأه المسؤول بكلمة مؤقتة: لا شيء قبل تغييرها (والخادم يفرض ذلك أيضاً)
+  if (user?.mustChange)
+    return (
+      <>
+        <ForceChange name={user.name} />
         <Toast />
       </>
     )

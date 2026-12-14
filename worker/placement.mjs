@@ -18,8 +18,13 @@ const TRACK = { amna: 'bio', mohamed: 'eng', qa_bio: 'bio', qa_eng: 'eng' }
 const EXCLUDED = { bio: 'العلوم الهندسية', eng: 'الأحياء' }
 const TESTER = new Set(['qa_bio', 'qa_eng'])
 export const subjectsFor = (id) => SUBJECTS.filter((s) => s !== EXCLUDED[TRACK[id]])
-/** المادة الممنوعة على هذا الحساب (للدروس وكل ما يقدمه الخادم) */
-export const excludedOf = (u) => (u.role === 'student' ? EXCLUDED[TRACK[u.id]] : undefined)
+/**
+ * المواد المسموحة لهذا الحساب: ما حدده المسؤول في «إدارة المستخدمين» (user_meta.subjects)، وإلا القاعدة الأصلية
+ * (أمنة دون العلوم الهندسية، ومحمد دون الأحياء، وحسابا التجربة مثلهما، وغيرهم كل المواد). المسؤول يرى الكل.
+ */
+export const allowedOf = (u) => (u.role === 'admin' ? SUBJECTS : Array.isArray(u.subjects) ? SUBJECTS.filter((s) => u.subjects.includes(s)) : subjectsFor(u.id))
+/** المواد الممنوعة على هذا الحساب (للدروس وكل ما يقدمه الخادم) */
+export const excludedOf = (u) => SUBJECTS.filter((s) => !allowedOf(u).includes(s))
 
 const LIMIT = { items: 60, q: 700, opt: 300, why: 900, quote: 900, name: 200 }
 const LEVELS = ['easy', 'medium', 'hard']
@@ -64,10 +69,10 @@ async function banks(DB, publishedOnly = true) {
 }
 
 /** رحلة الطالب: المواد المقررة التي نُشر بنكها عند أول فتح؛ وما يُنشر بعد اكتمالها يصبح ملحقاً مستقلاً */
-async function journeyOf(DB, uid, create) {
+async function journeyOf(DB, uid, create, allowed) {
   let j = await one(DB, 'SELECT subjects, started, completed FROM placement_journey WHERE user_id = ?', uid)
   const pub = await banks(DB)
-  const mine = subjectsFor(uid)
+  const mine = allowed ?? subjectsFor(uid)
   if (!j && create) {
     const subjects = mine.filter((s) => pub.has(s))
     // الطالبان: لا تبدأ الرحلة حتى تُنشر بنوك كل موادهما، فلا تظهر نتيجة قبل اختبار كل المواد.
@@ -131,7 +136,7 @@ function resultOf(subject, r) {
 export async function overview(request, env) {
   const u = await auth.requireUser(request, env, 'student')
   const DB = await need(env)
-  const { j, subjects, extra, pending, pub } = await journeyOf(DB, u.id, true)
+  const { j, subjects, extra, pending, pub } = await journeyOf(DB, u.id, true, allowedOf(u))
   const rows = new Map((await all(DB, 'SELECT * FROM placement WHERE user_id = ?', u.id)).map((r) => [r.subject, r]))
   const complete = !!j?.completed
   return {
@@ -148,7 +153,7 @@ export async function start(request, env, subject) {
   const u = await auth.requireUser(request, env, 'student')
   subjectOk(subject)
   const DB = await need(env)
-  const { subjects, extra, pub } = await journeyOf(DB, u.id, true)
+  const { subjects, extra, pub } = await journeyOf(DB, u.id, true, allowedOf(u))
   if (!subjects.includes(subject) && !extra.includes(subject)) throw new HttpError(403, 'forbidden')
   let r = await rowOf(DB, u.id, subject)
   if (!r) {

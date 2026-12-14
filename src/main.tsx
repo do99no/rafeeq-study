@@ -20,6 +20,7 @@ import './styles/visuals.css'
 import './styles/display.css'
 import './styles/rafeeq.css'
 import './styles/subject.css'
+import './styles/extra.css'
 import { App } from './App'
 
 createRoot(document.getElementById('root')!).render(

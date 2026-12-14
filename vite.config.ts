@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 // معرّف النسخة: رقم الإيداع في GitHub Actions، أو وقت البناء محلياً
 declare const process: { env: Record<string, string | undefined> }
-const BUILD = (process.env.GITHUB_SHA ?? '').slice(0, 7) || `local-${Date.now().toString(36)}`
+const BUILD = (process.env.GITHUB_SHA ?? process.env.CF_PAGES_COMMIT_SHA ?? '').slice(0, 7) || `local-${Date.now().toString(36)}`
 const BUILT_AT = new Date().toISOString()
 
 /**

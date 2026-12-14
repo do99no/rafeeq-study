@@ -12,6 +12,10 @@ export interface User {
   name: string
   /** حساب العرض التجريبي: يُعرض كطالب ببيانات خاصة به، والخادم يفرض دوره المستقل (demo) وحدوده */
   demo?: boolean
+  /** المواد المسموحة كما يحددها الخادم */
+  subjects?: string[]
+  /** كلمة مرور مؤقتة: يجب تغييرها قبل أي شيء آخر */
+  mustChange?: boolean
 }
 export interface Status {
   accounts: boolean
@@ -103,6 +107,16 @@ export async function apiBytes(path: string): Promise<ArrayBuffer> {
   return res.arrayBuffer()
 }
 
+/** رفع ملف خام (PUT) إلى مسار للمسؤول، مثل مرفقات المحتوى الإضافي */
+export async function apiUpload<T = unknown>(path: string, data: Blob): Promise<T> {
+  const url = base()
+  if (!url) throw new ServerError('no_server', 0)
+  const res = await fetch(url + path, { method: 'PUT', headers: { ...(state.session ? { authorization: `Bearer s:${state.session.token}` } : {}), 'content-type': 'application/octet-stream' }, body: data })
+  const j = await res.json().catch(() => ({}))
+  if (!res.ok) throw new ServerError(j.code ?? 'server', res.status, j)
+  return j as T
+}
+
 /** يحدد الوضع عند فتح التطبيق. الحالة المحفوظة تسمح بالعمل دون اتصال. */
 export async function initAccounts() {
   if (!base()) return set({ mode: state.session ? 'accounts' : 'local' })
@@ -111,7 +125,10 @@ export async function initAccounts() {
     save('accounts', s)
     set({ status: s, mode: s.accounts ? 'accounts' : 'local' })
     // جلسة محفوظة: يتأكد الخادم منها
-    if (s.accounts && state.session) await api('/auth/me').catch((e) => e instanceof ServerError && e.status === 401 && endLocal())
+    if (s.accounts && state.session)
+      await api<{ user: User & { role: string } }>('/auth/me')
+        .then((r) => adoptUser(r.user))
+        .catch((e) => e instanceof ServerError && e.status === 401 && endLocal())
   } catch {
     // دون اتصال: الحسابات المعروفة سابقاً تبقى، والجلسة المحفوظة تكفي للدراسة بما على الجهاز
     set({ mode: state.status?.accounts || state.session ? 'accounts' : 'local', offline: true })
@@ -140,15 +157,28 @@ async function credOf(id: string, password: string): Promise<{ proof?: string; p
   return s.legacy ? { password } : { proof: await proofOf(password, s.salt, s.iters) }
 }
 
+// دور demo من الخادم: الواجهة تعامله كطالب (كل الصلاحيات الحقيقية يفرضها الخادم)
+const asUser = (raw: Omit<User, 'role'> & { role: string }): User => (raw.role === 'demo' ? { ...raw, role: 'student', demo: true } : (raw as User))
+/** يحدّث بيانات المستخدم في الجلسة المحفوظة (المواد المسموحة وحالة كلمة المرور) */
+function adoptUser(raw: Omit<User, 'role'> & { role: string }) {
+  if (!state.session || raw.id !== state.session.user.id) return
+  const u = asUser(raw)
+  const user = { ...state.session.user, name: u.name, subjects: u.subjects, mustChange: !!u.mustChange }
+  if (JSON.stringify(user) === JSON.stringify(state.session.user)) return
+  const session = { ...state.session, user }
+  save('session', session)
+  set({ session })
+}
+
 export async function login(id: string, password: string) {
   const r = await api<Session & { user: User }>('/auth/login', { body: { id, ...(await credOf(id, password)) } })
   // دور demo من الخادم: الواجهة تعامله كطالب (كل الصلاحيات الحقيقية يفرضها الخادم)
-  const raw = r.user as Omit<User, 'role'> & { role: string }
-  const user: User = raw.role === 'demo' ? { ...raw, role: 'student', demo: true } : (raw as User)
-  const session = { token: r.token, expires: r.expires, user }
+  const session = { token: r.token, expires: r.expires, user: asUser(r.user as User & { role: string }) }
   save('session', session)
   set({ session, mode: 'accounts' })
-  return user
+  // المواد المسموحة من الخادم
+  void api<{ user: User & { role: string } }>('/auth/me').then((x) => adoptUser(x.user)).catch(() => {})
+  return session.user
 }
 
 /** يمسح الجلسة وبيانات الطالب المخزنة على هذا الجهاز */
@@ -165,7 +195,14 @@ export const setupAdmin = async (code: string, password: string) => api('/auth/s
 export async function changePassword(current: string, next: string) {
   const me = state.session?.user.id ?? ''
   const cur = await credOf(me, current)
-  return api('/auth/password', { body: { currentProof: cur.proof, current: cur.password, ...(await newSecret(next)) } })
+  const r = await api<{ ok: boolean; token?: string; expires?: number }>('/auth/password', { body: { currentProof: cur.proof, current: cur.password, ...(await newSecret(next)) } })
+  // الخادم ينهي الجلسات القديمة ويعطي هذا الجهاز جلسة جديدة
+  if (r.token && state.session) {
+    const session = { ...state.session, token: r.token, expires: r.expires ?? state.session.expires, user: { ...state.session.user, mustChange: false } }
+    save('session', session)
+    set({ session })
+  }
+  return r
 }
 /** المسؤول يحدد كلمة مرور طالب: تُشتق في متصفح المسؤول ولا تصل إلى الخادم */
 export const adminSetPassword = async (userId: string, password: string) => api('/admin/password', { body: { userId, ...(await newSecret(password)) } })

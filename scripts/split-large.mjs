@@ -4,7 +4,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 const DIR = path.resolve(process.argv.find((a) => a.startsWith('--dir='))?.slice(6) ?? 'dist/library')
-const DROP = process.argv.includes('--drop')
+// على Cloudflare Pages (البناء من Git) يضبط المتغير CF_PAGES=1 تلقائياً، فتُحذف الأصول الكبيرة هناك وحدها
+const DROP = process.argv.includes('--drop') || process.env.CF_PAGES === '1'
 const MAX = 24 * 1024 * 1024
 const PART = 20 * 1024 * 1024
 if (!fs.existsSync(DIR)) process.exit(0)

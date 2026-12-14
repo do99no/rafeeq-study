@@ -67,7 +67,9 @@ export async function snapshot(DB, userId, why) {
 export async function dailyBackup(env) {
   const DB = await db(env)
   if (!DB) return
-  for (const s of STUDENTS) await snapshot(DB, s.id, 'daily')
+  // كل حسابات الطلاب (الطالبان ومن يضيفه المسؤول)
+  const ids = new Set([...STUDENTS.map((s) => s.id), ...(await all(DB, "SELECT id FROM users WHERE role = 'student'")).map((r) => r.id)])
+  for (const id of ids) await snapshot(DB, id, 'daily')
   await run(DB, 'DELETE FROM backups WHERE at < ?', Date.now() - KEEP_DAYS * 86400_000)
 }
 

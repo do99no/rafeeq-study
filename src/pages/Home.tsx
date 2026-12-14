@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, Layers, Target } from 'lucide-react'
+import { ArrowLeft, CalendarDays, CircleHelp, Layers, Target } from 'lucide-react'
 import { needsPlacement, usePlacement } from '../services/study/placement'
 import { useSubjectProgress } from '../services/study/progressData'
 import { nudges } from '../lib/progress'
@@ -89,6 +89,14 @@ export function Home() {
           <ArrowLeft aria-hidden="true" />
         </Link>
       )}
+      <Link to="/guide" className="home-plan-link home-guide-link" data-testid="home-guide">
+        <CircleHelp aria-hidden="true" />
+        <span className="grow">
+          <strong>دليل الاستخدام</strong>
+          <small>كيف تدرس درساً جديداً، وتراجع، وتستعد للامتحان، وتستفيد من المدرس الذكي.</small>
+        </span>
+        <ArrowLeft aria-hidden="true" />
+      </Link>
       <div className="home-subjects">
       <section aria-labelledby="subj-h">
         <div className="section-head">

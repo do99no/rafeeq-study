@@ -1,0 +1,11 @@
+# رؤوس Cloudflare Pages (يتجاهلها GitHub Pages). الموقع يستعمل توجيه # فلا يحتاج قاعدة SPA fallback.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+/sw.js
+  Cache-Control: no-cache
+/version.json
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache

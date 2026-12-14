@@ -19,6 +19,9 @@ import * as track from './track.mjs'
 import * as lessons from './lessons.mjs'
 import * as placement from './placement.mjs'
 import * as demo from './demo.mjs'
+import * as users from './users.mjs'
+import * as content from './content.mjs'
+import { allowedOf } from './placement.mjs'
 
 // صور الصفحات تكبر الطلب: حتى 4 صور JPEG
 const MAX_BODY = 6_000_000
@@ -152,8 +155,9 @@ async function accounts(request, env, url) {
   if (m === 'POST' && p === '/auth/login') return J(await auth.login(await jsonBody(request), env, request))
   if (m === 'POST' && p === '/auth/logout') return J(await auth.logout(request, env))
   if (m === 'GET' && p === '/auth/me') {
-    const u = await auth.requireUser(request, env)
-    return J({ user: { id: u.id, role: u.role, name: u.name }, library: env.LIBRARY_CODE ?? null })
+    const u = await auth.requireUser(request, env, undefined, { allowMustChange: true })
+    // المواد المسموحة وحالة كلمة المرور المؤقتة: الواجهة تعرضها، والخادم يفرضها في كل مسار
+    return J({ user: { id: u.id, role: u.role, name: u.name, subjects: allowedOf(u), ...(u.mustChange ? { mustChange: true } : {}) }, library: u.mustChange ? null : env.LIBRARY_CODE ?? null })
   }
   if (m === 'POST' && p === '/auth/password') return J(await auth.changeOwn(await jsonBody(request), env, request))
   if (m === 'GET' && p === '/data') return J(await data.getOwn(request, env))
@@ -198,6 +202,33 @@ async function accounts(request, env, url) {
   if (ak && m === 'DELETE' && !ak[2]) return J(await aiadmin.deleteKey(request, env, decodeURIComponent(ak[1])))
   const ap = p.match(/^\/admin\/ai\/providers\/([a-z]+)$/)
   if (ap && m === 'PUT') return J(await aiadmin.approve(request, env, ap[1], await jsonBody(request)))
+  // المحتوى الإضافي: القراءة لكل جلسة بعد التحقق من الصلاحية، والكتابة للمسؤول فقط (كل دالة تتحقق بنفسها)
+  if (m === 'GET' && p === '/content') return J(await content.mine(request, env))
+  const ct = p.match(/^\/content\/([a-z0-9-]+)(?:\/(file|cover))?$/)
+  if (ct && m === 'GET') return ct[2] ? await content.file(request, env, ct[1], ct[2]) : J(await content.get(request, env, ct[1]))
+  if (m === 'GET' && p === '/admin/content') return J(await content.adminList(request, env))
+  if (m === 'POST' && p === '/admin/content') return J(await content.create(request, env, await jsonBody(request, 260_000)))
+  const ac = p.match(/^\/admin\/content\/([a-z0-9-]+)(?:\/(status|file|cover|history))?$/)
+  if (ac && !ac[2] && m === 'PUT') return J(await content.update(request, env, ac[1], await jsonBody(request, 260_000)))
+  if (ac && !ac[2] && m === 'DELETE') return J(await content.remove(request, env, ac[1], await jsonBody(request)))
+  if (ac && ac[2] === 'status' && m === 'POST') return J(await content.setStatus(request, env, ac[1], await jsonBody(request)))
+  if (ac && ac[2] === 'history' && m === 'GET') return J(await content.historyOf(request, env, ac[1]))
+  if (ac && (ac[2] === 'file' || ac[2] === 'cover') && m === 'PUT') return J(await content.upload(request, env, ac[1], ac[2], url))
+  if (ac && (ac[2] === 'file' || ac[2] === 'cover') && m === 'DELETE') return J(await content.dropFile(request, env, ac[1], ac[2]))
+  // إدارة المستخدمين والمجموعات وسجل التدقيق: للمسؤول فقط
+  if (m === 'GET' && p === '/admin/users') return J(await users.list(request, env))
+  if (m === 'POST' && p === '/admin/users') return J(await users.create(request, env, await jsonBody(request)))
+  const au = p.match(/^\/admin\/users\/([a-z0-9_-]+)(?:\/(status|password|revoke))?$/)
+  if (au && !au[2] && m === 'GET') return J(await users.detail(request, env, au[1]))
+  if (au && !au[2] && m === 'PATCH') return J(await users.patch(request, env, au[1], await jsonBody(request)))
+  if (au && !au[2] && m === 'DELETE') return J(await users.remove(request, env, au[1], await jsonBody(request)))
+  if (au && au[2] === 'status' && m === 'POST') return J(await users.setStatus(request, env, au[1], await jsonBody(request)))
+  if (au && au[2] === 'password' && m === 'POST') return J(await users.resetPassword(request, env, au[1], await jsonBody(request)))
+  if (au && au[2] === 'revoke' && m === 'POST') return J(await users.revokeSessions(request, env, au[1]))
+  if (m === 'POST' && p === '/admin/groups') return J(await users.saveGroup(request, env, await jsonBody(request)))
+  const ag = p.match(/^\/admin\/groups\/([a-z0-9_-]+)$/)
+  if (ag && m === 'DELETE') return J(await users.deleteGroup(request, env, ag[1]))
+  if (m === 'GET' && p === '/admin/audit') return J(await users.auditLog(request, env, url))
   // حساب العرض التجريبي: للمسؤول فقط (كل دالة تشترط دور admin)
   if (m === 'GET' && p === '/admin/demo') return J(await demo.adminView(request, env, auth.requireUser))
   if (m === 'PUT' && p === '/admin/demo') return J(await demo.adminPut(request, env, await jsonBody(request), auth.requireUser))
@@ -214,7 +245,7 @@ async function accounts(request, env, url) {
 
 async function handle(request, env, ctx) {
   const url = new URL(request.url)
-  if (/^\/(auth|data|track|plan|admin|lessons|placement|presence|papers)(\/|$)/.test(url.pathname)) {
+  if (/^\/(auth|data|track|plan|admin|lessons|placement|presence|papers|content)(\/|$)/.test(url.pathname)) {
     const res = await accounts(request, env, url)
     if (res) return res
     throw new HttpError(404, 'not_found')

@@ -20,6 +20,11 @@ if (process.env.RAFEEQ_DB !== 'none') {
   env.DB = localD1(dbFile)
 }
 
+// بديل محلي بسيط لـ Workers KV (في الذاكرة) لأوراق الامتحانات وملفات المحتوى الإضافي
+if (!env.EXAMS) {
+  const kv = new Map()
+  env.EXAMS = { async get(k, t) { const v = kv.get(k); return v === undefined ? null : t === 'arrayBuffer' ? v : new TextDecoder().decode(v) }, async put(k, v) { kv.set(k, v instanceof ArrayBuffer ? v : new TextEncoder().encode(String(v)).buffer) }, async delete(k) { kv.delete(k) } }
+}
 const port = Number(process.env.PORT ?? 8787)
 createServer(async (req, res) => {
   const ctrl = new AbortController()

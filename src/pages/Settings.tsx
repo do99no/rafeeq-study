@@ -10,6 +10,7 @@ import { actions, getState, readSnapshot, useStore } from '../store/store'
 import { toast } from '../store/toast'
 import { changePassword, ServerError, useAccount } from '../services/server/account'
 import { signOut } from '../services/server/session'
+import { Link } from '../router'
 
 /** حساب الطالب: كلمة المرور، والخروج، وما يُسجَّل عنه */
 function AccountSection() {
@@ -97,6 +98,7 @@ export default function Settings() {
     <div className="page page-narrow">
       <header className="page-head">
         <h1>الإعدادات</h1>
+        <p><Link to="/guide" className="text-link" data-testid="settings-guide">دليل الاستخدام: كيف تستفيد من كل أدوات رفيق</Link></p>
       </header>
 
       <section className="panel">

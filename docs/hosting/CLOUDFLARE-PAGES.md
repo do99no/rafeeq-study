@@ -23,7 +23,34 @@
   - `src/services/books/library.ts` يجمع الأجزاء في المتصفح.
   - تتحقق اختبارات المتصفح من أن الجمع يعيد الملف كما هو، بايتاً ببايت.
 
-## خطوة صاحب المشروع (مرة واحدة)
+## الطريقة المختارة: ربط Cloudflare Pages بالمستودع (Git integration)
+
+مشروع Pages المنشأ برفع مباشر (Direct Upload) لا يمكن تحويله لاحقاً إلى ربط Git، لذلك يُنشأ المشروع من البداية بربط Git.
+الإنشاء يحتاج موافقة صاحب الحساب على تطبيق Cloudflare في GitHub، فهو الخطوة الوحيدة اليدوية:
+
+1. لوحة Cloudflare ← Workers & Pages ← Create ← Pages ← **Connect to Git**.
+2. اختر GitHub واسمح لتطبيق Cloudflare بالوصول إلى المستودع `rafeeq-study` وحده (Only select repositories).
+3. الإعدادات بالضبط:
+   - Project name: `rafeeq-dirasa` (فيصير العنوان `https://rafeeq-dirasa.pages.dev`)
+   - Production branch: `main`
+   - Framework preset: None
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Environment variables (Production):
+     - `VITE_WORKER_URL` = `https://rafeeq-ai.rafeeq-study.workers.dev`
+     - `NODE_VERSION` = `24`
+4. Save and Deploy.
+
+ما جُهّز في المستودع لهذا:
+- `scripts/split-large.mjs` يرى المتغير `CF_PAGES=1` (يضبطه Cloudflare تلقائياً) فيحذف ملفات المكتبة الأكبر من 25 MiB بعد تقسيمها، وعلى GitHub Pages تبقى كما هي.
+- رقم الإصدار في `version.json` يؤخذ من `CF_PAGES_COMMIT_SHA`.
+- `public/_headers`: رؤوس أمان بسيطة وعدم تخزين `sw.js` و`index.html` و`version.json`.
+- لا حاجة إلى قاعدة SPA fallback: الموقع يستعمل روابط `#/`، فكل رابط داخلي يفتح `index.html` نفسه ويعمل بعد التحديث.
+- `https://rafeeq-dirasa.pages.dev` مضاف مسبقاً إلى `ALLOWED_ORIGINS` في الخادم.
+
+**لا تفعّل الطريقتين معاً:** إن اخترت ربط Git فلا تضف السر `CLOUDFLARE_API_TOKEN`؛ وظيفة `cloudflare` في GitHub Actions تبقى متوقفة تلقائياً دونه.
+
+## بديل: النشر برمز API من GitHub Actions (خطوة صاحب المشروع، مرة واحدة)
 
 1. **إنشاء رمز API:** في لوحة Cloudflare، My Profile ← API Tokens ← Create Token ← Custom token.
    - الصلاحية الوحيدة: `Account` ← `Cloudflare Pages` ← `Edit`، على حساب المشروع وحده.
