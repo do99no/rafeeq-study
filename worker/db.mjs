@@ -59,6 +59,10 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS qbank_lesson ON qbank (book_id, section_id)`,
   `CREATE INDEX IF NOT EXISTS qbank_subject ON qbank (subject, status)`,
   `CREATE INDEX IF NOT EXISTS qbank_for_user ON qbank (for_user)`,
+  // التدقيق العلمي: حكم كل سؤال، وسجل كل تعديل بالنص القديم والجديد (يمكن استعادة الأصل دائماً)
+  `CREATE TABLE IF NOT EXISTS qbank_audit (qid TEXT PRIMARY KEY, verdict TEXT NOT NULL, note TEXT, src TEXT, round TEXT NOT NULL, at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS qbank_revisions (rid INTEGER PRIMARY KEY AUTOINCREMENT, qid TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL, reason TEXT, src TEXT, old TEXT NOT NULL, new TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS qbank_revisions_q ON qbank_revisions (qid, at)`,
   `CREATE TABLE IF NOT EXISTS qbank_lessons (book_id TEXT NOT NULL, section_id TEXT NOT NULL, subject TEXT NOT NULL, book_title TEXT NOT NULL, unit TEXT NOT NULL DEFAULT '', unit_ord INTEGER NOT NULL DEFAULT 0, lesson TEXT NOT NULL, lesson_ord INTEGER NOT NULL DEFAULT 0, from_page INTEGER, to_page INTEGER, has_pack INTEGER NOT NULL DEFAULT 1, n INTEGER NOT NULL DEFAULT 0, gaps TEXT, updated INTEGER NOT NULL, PRIMARY KEY (book_id, section_id))`,
   `CREATE TABLE IF NOT EXISTS qprogress (user_id TEXT NOT NULL, qid TEXT NOT NULL, state TEXT NOT NULL, marked INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0, right_n INTEGER NOT NULL DEFAULT 0, wrong_n INTEGER NOT NULL DEFAULT 0, streak INTEGER NOT NULL DEFAULT 0, last INTEGER, due INTEGER, updated INTEGER NOT NULL, PRIMARY KEY (user_id, qid))`,
   `CREATE TABLE IF NOT EXISTS app_flags (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated INTEGER NOT NULL, updated_by TEXT NOT NULL)`,

@@ -144,3 +144,12 @@
   .qb-page .seg { display: flex; }
   .qb-page .seg-btn { flex: 1 1 auto; justify-content: center; padding-inline: .5rem; }
 }
+
+/* التدقيق العلمي في محرر المسؤول */
+.qb-audit { border: 1px solid var(--border, #ddd); border-radius: 10px; padding: 0.5rem 0.75rem; }
+.qb-audit summary { cursor: pointer; font-weight: 600; }
+.qb-rev { border-top: 1px dashed var(--border, #ddd); padding-top: 0.5rem; margin-top: 0.5rem; }
+.qb-rev del { color: #a33; }
+.qb-rev ins { color: #26703a; text-decoration: none; }
+
+.qb-unsure { border-inline-start: 4px solid #c98a00; background: rgba(201, 138, 0, 0.08); padding: 0.5rem 0.75rem; border-radius: 6px; font-size: 0.9rem; }

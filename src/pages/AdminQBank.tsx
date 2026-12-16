@@ -15,13 +15,46 @@ interface AQ {
   id: string; q: string; answer: string; why?: string; options?: string[]; type: QType; level?: string; page?: number; kind: string; origin: string
   b: string; s: string; subject: string; status: 'active' | 'hidden' | 'deleted'; verify: string; forUser: string | null; quote?: string; edited: boolean; updated: number; updatedBy: string
 }
-interface CovLesson { b: string; s: string; subject: string; book: string; unit: string; lesson: string; lo: number; uo: number; hasPack: boolean; n: number; gaps: string[]; active?: number; hidden?: number; deleted?: number; flagged?: number; existing?: number; extracted?: number; admin?: number }
+interface CovLesson { b: string; s: string; subject: string; book: string; unit: string; lesson: string; lo: number; uo: number; hasPack: boolean; n: number; gaps: string[]; active?: number; hidden?: number; deleted?: number; flagged?: number; existing?: number; extracted?: number; admin?: number; audited?: number; corrected?: number; review?: number; auditHidden?: number }
 interface Flags { legacy: boolean; exams: boolean; extra: boolean }
 const ERR: Record<string, string> = { bad_type: 'اختر نوع السؤال.', answer_not_in_options: 'الإجابة يجب أن تطابق أحد الخيارات حرفياً.', bad_lesson: 'الدرس غير موجود.', bad_user: 'المستخدم غير موجود أو ليس طالباً.', confirm: 'أكّد الحذف.', bad_request: 'بيانات ناقصة أو غير صالحة.' }
 const errText = (e: unknown) => (e instanceof ServerError ? ERR[e.code] ?? 'تعذّر تنفيذ العملية.' : 'تعذّر تنفيذ العملية.')
 const STATUS: Record<string, string> = { active: 'ظاهر', hidden: 'مخفي', deleted: 'محذوف' }
 const ORIGIN: Record<string, string> = { existing: 'موجود مسبقاً في الدرس', extracted: 'مستخرج من الشرح', admin: 'أضافه المسؤول' }
-const VERIFY: Record<string, string> = { source: 'من مصدره', flagged: 'يحتاج مراجعة', admin: 'راجعه المسؤول', stale: 'لم يعد في الدرس' }
+const VERIFY: Record<string, string> = { source: 'من مصدره', flagged: 'يحتاج مراجعة', admin: 'راجعه المسؤول', stale: 'لم يعد في الدرس', audited: 'دُقق ولم يظهر فيه خطأ', corrected: 'صُحح بعد التدقيق', review: 'يحتاج قرار معلم', error: 'خطأ مؤكد (مخفي)', duplicate: 'مكرر (مخفي)' }
+const VERDICT: Record<string, string> = { ok: 'صحيح بعد التحقق', wording: 'صحيح ويحتاج تحسين صياغة', incomplete: 'إجابة ناقصة', sci_error: 'خطأ علمي مؤكد', calc_error: 'خطأ حسابي مؤكد', unverifiable: 'مصدر غير كافٍ للتحقق', conflict: 'تعارض بين الكتاب والمرجع العلمي', duplicate: 'تكرار غير ضروري', out_of_scope: 'خارج نطاق المنهج', human: 'يحتاج مراجعة معلم' }
+interface Hist { audit: { verdict: string; note: string | null; src: string | null; round: string; at: number } | null; revisions: { rid: number; at: number; by: string; reason: string | null; src: string | null; old: Record<string, unknown>; new: Record<string, unknown> }[] }
+const FIELD: Record<string, string> = { q: 'السؤال', answer: 'الإجابة', why: 'التوضيح', options: 'الخيارات', status: 'الحالة', qtype: 'النوع', page: 'الصفحة' }
+const showVal = (v: unknown) => (v == null ? '—' : typeof v === 'string' ? (v.startsWith('[') ? (() => { try { return (JSON.parse(v) as string[]).join(' | ') } catch { return v } })() : v) : String(v))
+
+/** حكم التدقيق العلمي وسجل التعديلات، مع استعادة أي نص سابق */
+function AuditBox({ q, onDone }: { q: AQ; onDone: (changed: boolean) => void }) {
+  const [h, setH] = useState<Hist | null>(null)
+  useEffect(() => void api<Hist>(`/admin/qbank/${q.id}/history`).then(setH, () => setH({ audit: null, revisions: [] })), [q.id])
+  if (!h || (!h.audit && !h.revisions.length)) return null
+  const back = async (old: Record<string, unknown>) => {
+    const body: Record<string, unknown> = {}
+    for (const k of ['q', 'answer', 'why'] as const) if (k in old) body[k] = old[k]
+    if ('options' in old) body.options = old.options ? JSON.parse(String(old.options)) : null
+    if (!Object.keys(body).length) return toast('لا يوجد نص يمكن استعادته في هذا التعديل.')
+    try { await api(`/admin/qbank/${q.id}`, { method: 'PUT', body }); toast('أُعيد النص السابق، وسُجّلت الاستعادة في السجل.'); onDone(true) } catch (e) { toast(errText(e)) }
+  }
+  return (
+    <details className="small qb-audit" open={!!h.audit && h.audit.verdict !== 'ok'} data-testid="qb-e-audit">
+      <summary>التدقيق العلمي{h.audit ? `: ${VERDICT[h.audit.verdict] ?? h.audit.verdict}` : ''}{h.revisions.length ? ` · ${h.revisions.length} تعديل` : ''}</summary>
+      {h.audit?.note && <p><strong>الملاحظة: </strong>{h.audit.note}</p>}
+      {h.audit?.src && <p><strong>مصدر التحقق: </strong>{h.audit.src}</p>}
+      {h.audit && <p className="muted">تدقيق آلي بنموذج ذكاء اصطناعي ({h.audit.round})، وليس مراجعة معلم.</p>}
+      {h.revisions.map((r) => (
+        <div key={r.rid} className="qb-rev">
+          <p className="muted">{new Date(r.at).toLocaleString('ar-EG')} · {r.by}{r.reason ? ` · ${r.reason}` : ''}{r.src ? ` · المصدر: ${r.src}` : ''}</p>
+          {Object.keys(r.new).map((k) => <p key={k}><strong>{FIELD[k] ?? k}:</strong> <del>{showVal(r.old[k])}</del><br /><ins>{showVal(r.new[k])}</ins></p>)}
+          <button className="btn btn-sm" onClick={() => void back(r.old)}><RotateCcw aria-hidden="true" /> استعادة النص قبل هذا التعديل</button>
+        </div>
+      ))}
+    </details>
+  )
+}
 const KIND: Record<string, string> = { qa: 'أسئلة وأجوبة الدرس', quiz: 'سؤال اختبار', worksheet: 'ورقة عمل', check: 'سؤال فهم في الشرح', card: 'بطاقة', term: 'مصطلح وتعريفه', law: 'قانون', mistake: 'خطأ شائع', admin: 'المسؤول' }
 
 export function AdminQBank() {
@@ -179,6 +212,7 @@ function Editor({ q, lessons, preset, onDone }: { q?: AQ; lessons: CovLesson[]; 
     <section className="qb-panel qb-editor" aria-label={q ? 'تعديل سؤال' : 'سؤال جديد'} data-testid="qb-editor">
       <div className="row-actions"><h2 className="grow">{q ? 'تعديل السؤال' : 'سؤال جديد'}</h2><button className="icon-btn" onClick={() => onDone(false)} aria-label="إغلاق"><X aria-hidden="true" /></button></div>
       {q && <p className="muted small">{ORIGIN[q.origin]} · {KIND[q.kind] ?? q.kind} · {STATUS[q.status]} · {VERIFY[q.verify] ?? q.verify} · آخر تعديل: {new Date(q.updated).toLocaleString('ar-EG')} ({q.updatedBy}) · <span className="mono">{q.id}</span></p>}
+      {q && <AuditBox q={q} onDone={onDone} />}
       {q?.quote && <details className="small"><summary>نص المصدر في الكتاب (مقتطف قد يكون من نص مصوَّر)</summary><p>{q.quote}</p></details>}
       <div className="qb-form">
         <label className="field-label">المادة<select value={subject} onChange={(e) => (setSubject(e.target.value), setV((x) => ({ ...x, lesson: '' })))}><option value="">اختر</option>{SUBJECTS.map((s) => <option key={s}>{s}</option>)}</select></label>
@@ -250,12 +284,13 @@ function Coverage() {
       </div>
       <div className="table-wrap">
         <table className="admin-table">
-          <thead><tr><th>الدرس</th><th>ظاهرة</th><th>مخفية</th><th>محذوفة</th><th>ملاحظات</th></tr></thead>
+          <thead><tr><th>الدرس</th><th>ظاهرة</th><th>مخفية</th><th>محذوفة</th><th>التدقيق العلمي</th><th>ملاحظات</th></tr></thead>
           <tbody>
             {shown.map((l) => (
               <tr key={`${l.b}|${l.s}`}>
                 <td><strong>{l.lesson}</strong><br /><small className="muted">{l.subject} · {l.book} · {l.unit}</small></td>
                 <td>{l.n}</td><td>{l.hidden ?? 0}</td><td>{l.deleted ?? 0}</td>
+                <td><small>{l.audited || l.corrected || l.review || l.auditHidden ? `سليم ${l.audited ?? 0} · مصحح ${l.corrected ?? 0} · لقرار معلم ${l.review ?? 0} · أُخفي ${l.auditHidden ?? 0}` : '—'}</small></td>
                 <td>{l.gaps.length ? <ul className="small">{l.gaps.map((g) => <li key={g}>{g}</li>)}</ul> : <small className="muted">لا ملاحظات</small>}</td>
               </tr>
             ))}

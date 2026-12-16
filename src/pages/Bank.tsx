@@ -469,6 +469,7 @@ function Runner({ questions, prog, setProg, mode, start = 0, lessonOf, remember,
             <h3>الإجابة النموذجية</h3>
             <div className="qb-answer-text"><RichText text={q.answer} /></div>
             {q.why && <div className="qb-why"><strong>التوضيح: </strong><RichText text={q.why} /></div>}
+            {q.unsure && <p className="qb-unsure" data-testid="qbank-unsure">لم يُحسم التحقق من هذا السؤال في التدقيق العلمي بعد. راجع الصفحة في الكتاب قبل أن تعتمد الإجابة.</p>}
             <p className="qb-src">
               المصدر: {lesson ? `${lesson.book}، ${lesson.lesson}` : 'الكتاب المدرسي'}{q.page ? `، صفحة ${num(q.page)} في الكتاب (PDF)` : lesson?.from ? `، الصفحات ${num(lesson.from)}–${num(lesson.to ?? lesson.from)}` : ''}
               {q.origin === 'admin' ? ' · أضافه المسؤول' : ' · من إعداد رفيق ولم يراجعه معلم. الكتاب هو المرجع عند أي اختلاف.'}

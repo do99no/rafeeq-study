@@ -41,6 +41,8 @@ export async function flagsOf(DB) {
 const pubQ = (r) => ({
   id: r.id, q: r.q, answer: r.answer, why: r.why || undefined, options: r.options ? JSON.parse(r.options) : undefined,
   type: r.qtype, level: r.level || undefined, page: r.page || undefined, kind: r.kind, origin: r.origin, mine: !!r.for_user || undefined,
+  // لم يُحسم التحقق منه في التدقيق العلمي: يُنبَّه الطالب للرجوع إلى الكتاب
+  unsure: r.verify === 'review' || undefined,
 })
 const lessonOf = (r) => ({ b: r.book_id, s: r.section_id, subject: r.subject, book: r.book_title, unit: r.unit, uo: r.unit_ord, lesson: r.lesson, lo: r.lesson_ord, from: r.from_page, to: r.to_page })
 
@@ -247,6 +249,8 @@ async function recount(DB, b, s) {
 }
 const adminQ = (r) => ({ ...pubQ(r), b: r.book_id, s: r.section_id, subject: r.subject, status: r.status, verify: r.verify, forUser: r.for_user, quote: r.quote || undefined, edited: !!r.edited, updated: r.updated, updatedBy: r.updated_by })
 
+const VERIFY = ['source', 'flagged', 'admin', 'stale', 'audited', 'corrected', 'review', 'error', 'duplicate']
+
 /** GET /admin/qbank?subject=&b=&s=&status=&verify=&origin=&text=&offset= */
 export async function adminList(request, env) {
   const { DB } = await admin(request, env)
@@ -264,7 +268,7 @@ export async function adminList(request, env) {
   eq('book_id', 'b', (v) => ID.test(v))
   eq('section_id', 's', (v) => ID.test(v))
   eq('status', 'status', (v) => ['active', 'hidden', 'deleted'].includes(v))
-  eq('verify', 'verify', (v) => ['source', 'flagged', 'admin'].includes(v))
+  eq('verify', 'verify', (v) => VERIFY.includes(v))
   eq('origin', 'origin', (v) => ['existing', 'extracted', 'admin'].includes(v))
   if (sp.get('status') !== 'deleted' && !sp.get('status')) w.push("status != 'deleted'")
   const text = (sp.get('text') ?? '').trim()
@@ -292,6 +296,8 @@ export async function coverage(request, env) {
     const o = by.get(k) ?? { active: 0, hidden: 0, deleted: 0, flagged: 0, existing: 0, extracted: 0, admin: 0 }
     o[r.status] += r.n
     if (r.verify === 'flagged' && r.status !== 'deleted') o.flagged += r.n
+    if (r.status !== 'deleted' && ['audited', 'corrected', 'review'].includes(r.verify)) o[r.verify] = (o[r.verify] ?? 0) + r.n
+    if (['error', 'duplicate'].includes(r.verify)) o.auditHidden = (o.auditHidden ?? 0) + r.n
     if (r.status !== 'deleted') o[r.origin] += r.n
     by.set(k, o)
   }
@@ -382,11 +388,21 @@ export async function update(request, env, id, b) {
   if (!Object.keys(set).length) throw new HttpError(400, 'bad_request')
   // سؤال عدّله المسؤول: لا يكتب فوقه استخراج لاحق، وتصبح إجابته «راجعها المسؤول»
   const cols = Object.keys(set)
+  await run(DB, 'INSERT INTO qbank_revisions (qid, at, by, reason, src, old, new) VALUES (?, ?, ?, ?, NULL, ?, ?)', id, Date.now(), me.id, 'تعديل المسؤول', JSON.stringify(Object.fromEntries(cols.map((c) => [c, r[c]]))), JSON.stringify(set))
   await run(DB, `UPDATE qbank SET ${cols.map((c) => `${c} = ?`).join(', ')}, edited = 1, verify = 'admin', updated = ?, updated_by = ? WHERE id = ?`, ...cols.map((c) => set[c]), Date.now(), me.id, id)
   await recount(DB, r.book_id, r.section_id)
   if (move) await recount(DB, move.b, move.s)
   await audit(DB, me, 'qbank.update', id, { fields: cols, before: { q: r.q.slice(0, 300), answer: r.answer.slice(0, 600) } })
   return J({ ok: true })
+}
+
+/** GET /admin/qbank/<id>/history: حكم التدقيق العلمي وكل التعديلات بالنص القديم والجديد */
+export async function history(request, env, id) {
+  const { DB } = await admin(request, env)
+  await rowOf(DB, id)
+  const a = await one(DB, 'SELECT verdict, note, src, round, at FROM qbank_audit WHERE qid = ?', id)
+  const revs = await all(DB, 'SELECT rid, at, by, reason, src, old, new FROM qbank_revisions WHERE qid = ? ORDER BY at DESC, rid DESC LIMIT 50', id)
+  return J({ audit: a ?? null, revisions: revs.map((x) => ({ ...x, old: JSON.parse(x.old), new: JSON.parse(x.new) })) })
 }
 
 /** POST /admin/qbank/<id>/status {status: active|hidden}: إخفاء مؤقت أو إظهار (ومنه اعتماد سؤال يحتاج مراجعة) */

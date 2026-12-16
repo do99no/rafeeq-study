@@ -11,6 +11,8 @@ import { load, save } from '../storage/local'
 export type QType = 'mcq' | 'tf' | 'fill' | 'short' | 'reason' | 'essay' | 'problem' | 'define' | 'list' | 'compare' | 'explain' | 'steps' | 'law' | 'fix'
 export interface BankQ {
   id: string
+  /** لم يُحسم التحقق منه في التدقيق العلمي */
+  unsure?: boolean
   q: string
   answer: string
   why?: string
